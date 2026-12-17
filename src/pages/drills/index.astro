@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../../lib/url';
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
@@ -39,7 +40,7 @@ const jsonLd = {
     <ul class="mt-4 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {drills.map((d) => (
         <li data-skill={d.data.skill} data-where={d.data.where.join('|')}>
-          <a href={'/drills/' + d.id + '/'} class="card group flex h-full flex-col p-6 transition hover:-translate-y-0.5 hover:border-fairway-700/30">
+          <a href={withBase('/drills/' + d.id + '/')} class="card group flex h-full flex-col p-6 transition hover:-translate-y-0.5 hover:border-fairway-700/30">
             <span class="flex flex-wrap gap-2"><span class="chip">{d.data.skill}</span><span class="chip !bg-parchment">{d.data.minutes} min</span></span>
             <span class="mt-4 font-display text-xl font-semibold leading-snug text-fairway-900 group-hover:text-fairway-700">{d.data.title}</span>
             <span class="mt-2 text-sm leading-relaxed text-ink-soft">{d.data.description}</span>
@@ -51,7 +52,7 @@ const jsonLd = {
     </ul>
     <div class="mt-10 card-parchment flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
       <p class="font-display text-xl font-semibold">Not sure which drills to do this week?</p>
-      <a href="/practice-plan/" class="btn-primary">Build my practice plan &rarr;</a>
+      <a href={withBase("/practice-plan/")} class="btn-primary">Build my practice plan &rarr;</a>
     </div>
   </section>
   <section class="container-bt mt-16"><NewsletterForm source="drills" heading="One new drill every week" /></section>

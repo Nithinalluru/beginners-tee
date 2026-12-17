@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../../lib/url';
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
@@ -27,7 +28,7 @@ const jsonLd = {
     <ul class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {guides.map((g) => (
         <li data-cat={g.data.category}>
-          <a href={'/guides/' + g.id + '/'} class="card group flex h-full flex-col p-6 transition hover:-translate-y-0.5 hover:border-fairway-700/30">
+          <a href={withBase('/guides/' + g.id + '/')} class="card group flex h-full flex-col p-6 transition hover:-translate-y-0.5 hover:border-fairway-700/30">
             <span class="flex items-center gap-2"><span class="chip">{g.data.category}</span>{g.data.pathStep && <span class="text-xs font-medium text-ink-soft">Path step {g.data.pathStep}</span>}</span>
             <span class="mt-4 font-display text-xl font-semibold leading-snug text-fairway-900 group-hover:text-fairway-700">{g.data.title}</span>
             <span class="mt-2 text-sm leading-relaxed text-ink-soft">{g.data.description}</span>

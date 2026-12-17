@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../lib/url';
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import NewsletterForm from '../components/NewsletterForm.astro';
@@ -26,8 +27,8 @@ const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name:
         <h1 class="mt-6 text-[2.6rem] font-semibold leading-[1.02] sm:text-6xl lg:text-7xl">The operating system for your <em class="font-display italic text-fairway-600">first year</em> of golf.</h1>
         <p class="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft sm:text-xl">An ordered path from your first grip to your first 9 holes, free tools that plan your practice and calm your nerves, and one weekly email that tells you what to do next.</p>
         <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-          <a href="/path/" class="btn-primary min-h-12 px-7 text-base">Start the path (free)</a>
-          <a href="/practice-plan/" class="btn-ghost min-h-12 px-7 text-base">Build my practice plan</a>
+          <a href={withBase("/path/")} class="btn-primary min-h-12 px-7 text-base">Start the path (free)</a>
+          <a href={withBase("/practice-plan/")} class="btn-ghost min-h-12 px-7 text-base">Build my practice plan</a>
         </div>
         <p class="mt-5 text-sm text-ink-soft">Only about 27% of adult beginners stick with golf (NGF). The ones who do feel comfortable early. That's what this is for.</p>
       </div>
@@ -41,7 +42,7 @@ const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name:
           <ol class="mt-4 space-y-1.5">
             {PATH.map((s) => (
               <li>
-                <a href={'/path/' + s.slug + '/'} data-progress-key="path" data-progress-ids={s.tasks.map((t) => t.id).join(',')} class="group/s flex items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-fairway-50">
+                <a href={withBase('/path/' + s.slug + '/')} data-progress-key="path" data-progress-ids={s.tasks.map((t) => t.id).join(',')} class="group/s flex items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-fairway-50">
                   <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-parchment font-display text-sm font-semibold text-fairway-800 group-data-[complete]/s:bg-fairway-700 group-data-[complete]/s:text-flag">{s.n}</span>
                   <span class="flex-1 text-[15px] font-medium text-ink">{s.title}</span>
                   {s.milestone && <span class="hidden text-[11px] font-semibold text-gold sm:inline">{s.milestone}</span>}
@@ -49,7 +50,7 @@ const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name:
               </li>
             ))}
           </ol>
-          <a href="/path/" class="btn-flag mt-5 w-full">Open the Guided Path &rarr;</a>
+          <a href={withBase("/path/")} class="btn-flag mt-5 w-full">Open the Guided Path &rarr;</a>
           <p class="mt-3 text-center text-xs text-ink-soft">{TOTAL_TASKS} small tasks · progress saves on your device</p>
         </div>
         <div class="absolute -bottom-12 left-6 hidden rotate-[-3deg] rounded-2xl bg-fairway-800 px-4 py-3 text-sm text-cream shadow-xl sm:block">
@@ -74,7 +75,7 @@ const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name:
     </div>
     <div class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {TOOLS.map((t, i) => (
-        <a href={t.href} class:list={['group relative flex flex-col overflow-hidden rounded-3xl p-6 transition hover:-translate-y-1', i === 0 ? 'bg-fairway-800 text-cream lg:row-span-2' : 'card']}>
+        <a href={withBase(t.href)} class:list={['group relative flex flex-col overflow-hidden rounded-3xl p-6 transition hover:-translate-y-1', i === 0 ? 'bg-fairway-800 text-cream lg:row-span-2' : 'card']}>
           <span class:list={['font-display text-5xl font-semibold', i === 0 ? 'text-flag' : 'text-sand-dark']}>{t.icon}</span>
           <span class:list={['mt-4 w-fit rounded-full px-3 py-1 text-xs font-semibold', i === 0 ? 'bg-white/10 text-flag' : 'bg-fairway-100 text-fairway-800']}>{t.tag}</span>
           <span class:list={['mt-3 font-display text-2xl font-semibold', i === 0 ? 'text-cream' : 'text-fairway-900']}>{t.title}</span>
@@ -99,7 +100,7 @@ const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name:
       </div>
       <div class="grid gap-4 sm:grid-cols-2">
         {pains.map((p) => (
-          <a href={p.href} class="card-parchment group flex flex-col p-5 transition hover:-translate-y-0.5">
+          <a href={withBase(p.href)} class="card-parchment group flex flex-col p-5 transition hover:-translate-y-0.5">
             <span class="font-display text-lg italic leading-snug text-fairway-900">{p.q}</span>
             <span class="mt-3 text-sm leading-relaxed text-ink-soft">{p.a}</span>
             <span class="mt-auto pt-4 text-sm font-semibold text-fairway-700 group-hover:text-fairway-900">{p.cta} &rarr;</span>
@@ -116,11 +117,11 @@ const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name:
   <section class="container-bt mt-24">
     <div class="flex items-end justify-between gap-4">
       <h2 class="text-3xl font-semibold sm:text-4xl">Start reading</h2>
-      <a href="/guides/" class="text-sm font-semibold text-fairway-700 hover:text-fairway-900">All guides &rarr;</a>
+      <a href={withBase("/guides/")} class="text-sm font-semibold text-fairway-700 hover:text-fairway-900">All guides &rarr;</a>
     </div>
     <div class="mt-8 grid gap-5 md:grid-cols-3">
       {guides.map((g) => (
-        <a href={'/guides/' + g.id + '/'} class="card group flex flex-col p-6 transition hover:-translate-y-0.5">
+        <a href={withBase('/guides/' + g.id + '/')} class="card group flex flex-col p-6 transition hover:-translate-y-0.5">
           <span class="chip w-fit">{g.data.category}</span>
           <span class="mt-4 font-display text-xl font-semibold leading-snug text-fairway-900 group-hover:text-fairway-700">{g.data.title}</span>
           <span class="mt-2 text-sm leading-relaxed text-ink-soft">{g.data.description}</span>

@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../lib/url';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import NewsletterForm from '../components/NewsletterForm.astro';
@@ -49,7 +50,7 @@ const challenge = [
           <p class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">Week {i + 1} · {c.w}</p>
           <h3 class="mt-2 text-xl font-semibold">{c.t}</h3>
           <p class="mt-2 text-sm leading-relaxed text-ink-soft">{c.d}</p>
-          <p class="mt-auto flex flex-wrap gap-2 pt-4">{c.links.map((l) => <a href={l.h} class="chip hover:bg-fairway-200">{l.l}</a>)}</p>
+          <p class="mt-auto flex flex-wrap gap-2 pt-4">{c.links.map((l) => <a href={withBase(l.h)} class="chip hover:bg-fairway-200">{l.l}</a>)}</p>
         </li>
       ))}
     </ol>

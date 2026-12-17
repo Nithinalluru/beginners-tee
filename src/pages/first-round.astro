@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../lib/url';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import CheckItem from '../components/CheckItem.astro';
@@ -66,7 +67,7 @@ const jsonLd = {
         </li>
       ))}
     </ol>
-    <p class="mt-4 text-sm text-ink-soft">More detail: <a href="/guides/how-tee-times-work/" class="font-semibold text-fairway-700 underline decoration-flag decoration-2 underline-offset-4">How tee times work (including booking as a single)</a>.</p>
+    <p class="mt-4 text-sm text-ink-soft">More detail: <a href={withBase("/guides/how-tee-times-work/")} class="font-semibold text-fairway-700 underline decoration-flag decoration-2 underline-offset-4">How tee times work (including booking as a single)</a>.</p>
   </section>
 
   <section id="strangers" class="container-bt scroll-mt-32 pt-16">
@@ -99,7 +100,7 @@ const jsonLd = {
         </div>
       ))}
     </dl>
-    <p class="mt-6 text-sm text-ink-soft">Deep dive: <a href="/guides/pace-of-play-ready-golf/" class="font-semibold text-fairway-700 underline decoration-flag decoration-2 underline-offset-4">Pace of play for beginners</a> · <a href="/guides/golf-etiquette-for-beginners/" class="font-semibold text-fairway-700 underline decoration-flag decoration-2 underline-offset-4">Etiquette basics</a></p>
+    <p class="mt-6 text-sm text-ink-soft">Deep dive: <a href={withBase("/guides/pace-of-play-ready-golf/")} class="font-semibold text-fairway-700 underline decoration-flag decoration-2 underline-offset-4">Pace of play for beginners</a> · <a href={withBase("/guides/golf-etiquette-for-beginners/")} class="font-semibold text-fairway-700 underline decoration-flag decoration-2 underline-offset-4">Etiquette basics</a></p>
   </section>
 
   <section id="pack" class="container-bt scroll-mt-32 pt-16">
@@ -118,7 +119,7 @@ const jsonLd = {
         </div>
       ))}
     </div>
-    <p class="mt-4 text-sm text-ink-soft">Full list and dress codes: <a href="/guides/what-to-bring-to-your-first-round/" class="font-semibold text-fairway-700 underline decoration-flag decoration-2 underline-offset-4">What to bring and wear</a>. Need clubs? <a href="/starter-bag/" class="font-semibold text-fairway-700 underline decoration-flag decoration-2 underline-offset-4">Build a budget starter bag</a>.</p>
+    <p class="mt-4 text-sm text-ink-soft">Full list and dress codes: <a href={withBase("/guides/what-to-bring-to-your-first-round/")} class="font-semibold text-fairway-700 underline decoration-flag decoration-2 underline-offset-4">What to bring and wear</a>. Need clubs? <a href={withBase("/starter-bag/")} class="font-semibold text-fairway-700 underline decoration-flag decoration-2 underline-offset-4">Build a budget starter bag</a>.</p>
   </section>
 
   <section id="simulator" class="container-bt scroll-mt-32 pt-16">

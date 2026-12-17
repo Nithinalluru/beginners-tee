@@ -17,8 +17,11 @@ const idsOf = (file) => {
   }
   return idsCache.get(file);
 };
+const BASE = (process.env.BASE_PATH || '/beginners-tee').replace(/\/+$/, '');
 const resolve = (path) => {
-  const clean = decodeURIComponent(path.split('?')[0]);
+  let clean = decodeURIComponent(path.split('?')[0]);
+  // Strip the deployed base path (e.g. /beginners-tee) before mapping to dist/.
+  if (BASE && (clean === BASE || clean.startsWith(BASE + '/'))) clean = clean.slice(BASE.length) || '/';
   const cands = [join(DIST, clean), join(DIST, clean, 'index.html'), join(DIST, clean + '.html')];
   return cands.find((c) => existsSync(c) && statSync(c).isFile());
 };

@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../lib/url';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import AffiliateSlot from '../components/AffiliateSlot.astro';
@@ -98,7 +99,7 @@ const jsonLd = {
   </section>
 
   <section class="container-bt mt-10">
-    <p class="rounded-2xl border border-dashed border-gold/50 bg-flag/10 p-4 text-sm text-ink-soft"><span class="font-semibold text-ink">Affiliate disclosure:</span> once affiliate programs approve this site, some links on this page may earn a small commission at no extra cost to you. Recommendations stay the same either way: buy less, buy used, borrow first. <a href="/disclosure/" class="font-semibold text-fairway-700 underline">Read the disclosure</a>. Want the full reasoning? <a href="/guides/golf-clubs-for-beginners/" class="font-semibold text-fairway-700 underline">Golf clubs for beginners: what you actually need</a>.</p>
+    <p class="rounded-2xl border border-dashed border-gold/50 bg-flag/10 p-4 text-sm text-ink-soft"><span class="font-semibold text-ink">Affiliate disclosure:</span> once affiliate programs approve this site, some links on this page may earn a small commission at no extra cost to you. Recommendations stay the same either way: buy less, buy used, borrow first. <a href={withBase("/disclosure/")} class="font-semibold text-fairway-700 underline">Read the disclosure</a>. Want the full reasoning? <a href={withBase("/guides/golf-clubs-for-beginners/")} class="font-semibold text-fairway-700 underline">Golf clubs for beginners: what you actually need</a>.</p>
   </section>
 
   <section class="container-bt mt-16">

@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../lib/url';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 ---
@@ -13,7 +14,7 @@ import PageHero from '../components/PageHero.astro';
       <h2>Analytics</h2>
       <p>We may use Cloudflare Web Analytics, which does not use cookies or track you across sites, and Google Search Console, which reports aggregate search data.</p>
       <h2>Affiliate links</h2>
-      <p>If affiliate links are active, the retailer may set its own cookies when you click through. See our <a href="/disclosure/">disclosure</a>.</p>
+      <p>If affiliate links are active, the retailer may set its own cookies when you click through. See our <a href={withBase("/disclosure/")}>disclosure</a>.</p>
       <p><em>This is a starting template; review it before launch (and with your employer's outside-activity requirements in mind).</em></p>
     </div>
   </section>

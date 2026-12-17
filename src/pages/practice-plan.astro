@@ -99,6 +99,7 @@ const jsonLd = {
   import { buildPlan, planToText, normalizeInput, STAGE_LABEL, type PlanInput, type Plan, type Struggle, type WeeklyTime } from '../lib/planner';
   import { SKILL_LABEL, type Access, type Stage } from '../data/drillLibrary';
   import { load, save, copyText, escapeHtml as e } from '../lib/storage';
+  import { withBase } from '../lib/url';
 
   const form = document.getElementById('plan-form') as HTMLFormElement;
   const out = document.getElementById('plan-output') as HTMLElement;
@@ -137,7 +138,7 @@ const jsonLd = {
     const weeks = plan.weeks.map((w) => {
       const sessions = w.sessions.map((s) => {
         const blocks = s.blocks.map((b) => {
-          const name = b.drill.page ? '<a href="/drills/' + b.drill.page + '/" class="font-semibold text-fairway-800 underline decoration-flag decoration-2 underline-offset-4 hover:text-fairway-600">' + e(b.drill.name) + '</a>' : '<span class="font-semibold text-fairway-900">' + e(b.drill.name) + '</span>';
+          const name = b.drill.page ? '<a href="' + withBase('/drills/' + b.drill.page + '/') + '" class="font-semibold text-fairway-800 underline decoration-flag decoration-2 underline-offset-4 hover:text-fairway-600">' + e(b.drill.name) + '</a>' : '<span class="font-semibold text-fairway-900">' + e(b.drill.name) + '</span>';
           return '<li class="rounded-2xl border border-fairway-900/10 bg-white/80 p-4">' +
             '<div class="flex flex-wrap items-baseline justify-between gap-2">' + name + '<span class="chip">' + b.minutes + ' min · ' + e(SKILL_LABEL[b.drill.skill]) + '</span></div>' +
             '<p class="mt-1 text-sm text-ink-soft"><span class="font-medium text-ink">Reps:</span> ' + e(b.drill.reps) + ' &nbsp;·&nbsp; <span class="font-medium text-ink">Target:</span> ' + e(b.drill.target) + '</p>' +

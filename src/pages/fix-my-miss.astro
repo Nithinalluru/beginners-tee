@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../lib/url';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import NewsletterForm from '../components/NewsletterForm.astro';
@@ -50,14 +51,14 @@ const jsonLd = {
                 {m.causeDetail.map((c) => <li class="flex gap-3 text-[15px] leading-relaxed text-ink-soft"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gold"></span>{c}</li>)}
               </ul>
               <p class="mt-6 text-sm text-ink-soft"><span class="font-semibold text-ink">When a lesson beats self-fixing:</span> {m.lessonWhen}</p>
-              {m.guide && <p class="mt-3 text-sm"><a href={m.guide.href} class="font-semibold text-fairway-700 underline decoration-flag decoration-2 underline-offset-4">{m.guide.label} &rarr;</a></p>}
+              {m.guide && <p class="mt-3 text-sm"><a href={withBase(m.guide.href)} class="font-semibold text-fairway-700 underline decoration-flag decoration-2 underline-offset-4">{m.guide.label} &rarr;</a></p>}
             </div>
             <div class="space-y-6">
               <div class="rounded-3xl bg-fairway-800 p-6 text-cream sm:p-8">
                 <p class="eyebrow !text-flag">Your one drill</p>
                 <h3 class="mt-2 text-2xl font-semibold !text-cream">{m.drillName}</h3>
                 <p class="mt-2 text-fairway-100">{m.drillSummary}</p>
-                <a href={'/drills/' + m.drillPage + '/'} class="btn-flag mt-5">Open the full drill &rarr;</a>
+                <a href={withBase('/drills/' + m.drillPage + '/')} class="btn-flag mt-5">Open the full drill &rarr;</a>
                 <p class="mt-4 text-xs text-fairway-200">Do this one drill for two weeks before trying anything else. Mixing fixes is how beginners get stuck.</p>
               </div>
               <div class="card p-6" data-reset={m.id}>
@@ -84,7 +85,7 @@ const jsonLd = {
     <div class="mt-10 grid gap-4 md:grid-cols-3">
       <div class="card-parchment p-5"><p class="font-display text-lg font-semibold">Why only one drill?</p><p class="mt-1 text-sm text-ink-soft">Beginners on r/golf describe instructors and videos contradicting each other. One focused fix, done for two weeks, beats ten half-tried tips.</p></div>
       <div class="card-parchment p-5"><p class="font-display text-lg font-semibold">Not sure which miss?</p><p class="mt-1 text-sm text-ink-soft">Film three swings with your phone. Ground before the ball is a chunk; ball scuttling along the grass is a top; curving right is a slice (for right-handers).</p></div>
-      <div class="card-parchment p-5"><p class="font-display text-lg font-semibold">Then build a plan</p><p class="mt-1 text-sm text-ink-soft">Put your miss in the <a href="/practice-plan/" class="font-semibold text-fairway-700 underline">Practice Plan Builder</a> and it gets extra time every week.</p></div>
+      <div class="card-parchment p-5"><p class="font-display text-lg font-semibold">Then build a plan</p><p class="mt-1 text-sm text-ink-soft">Put your miss in the <a href={withBase("/practice-plan/")} class="font-semibold text-fairway-700 underline">Practice Plan Builder</a> and it gets extra time every week.</p></div>
     </div>
   </section>
 
