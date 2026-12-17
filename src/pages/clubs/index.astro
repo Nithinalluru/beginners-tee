@@ -1,21 +1,373 @@
 ---
 import App from '../../layouts/App.astro';
+import GlossaryChips from '../../components/GlossaryChips.astro';
+import GlossaryPop from '../../components/GlossaryPop.astro';
 import { withBase } from '../../lib/url';
+import {
+  BUDGET_MIN, BUDGET_MAX, BUDGET_STEP,
+  FLEX_TABLE, SHAFT_GUIDE,
+} from '../../lib/fitting';
+import { BAG, BRAND_SHEETS, SKIP_FOR_NOW, INSPECT, RED_FLAGS, DRIVER_TIMING, USED_RULE } from '../../content/clubs';
+import { GRADES, MODEL_PRICES, freshness, PRICES_VERIFIED_AT } from '../../content/prices';
+import { DEALS } from '../../content/deals';
+import '../../styles/clubs.css';
+
+const heights: number[] = [];
+for (let h = 54; h <= 77; h++) heights.push(h); // 4′6″–6′5″: 24 tiles = 6×4 on phones, 8×3 on desktop
+const ft = (n: number) => Math.floor(n / 12) + '\u2032' + (n % 12) + '\u2033';
+const speeds = [
+  { id: 'never', label: 'Never hit one', sub: 'No problem' },
+  { id: 'u120', label: 'Under 120 yd', sub: 'Slower swing' },
+  { id: '120', label: '120\u2013150 yd', sub: 'Typical beginner' },
+  { id: '150', label: '150\u2013170 yd', sub: 'Faster swing' },
+  { id: 'o170', label: 'Over 170 yd', sub: 'Fast swing' },
+];
+const setTypes = [
+  { id: 'mens', label: "Men's" },
+  { id: 'womens', label: "Women's" },
+  { id: 'senior', label: 'Senior' },
+  { id: 'junior', label: 'Junior' },
+];
+const gloves = ['S', 'M', 'ML', 'L', 'XL', 'XXL'];
+const tempos = [
+  { id: 'smooth', label: 'Smooth' },
+  { id: 'average', label: 'Average' },
+  { id: 'quick', label: 'Quick' },
+];
+const catLabels: Record<string, string> = { driver: 'Driver', hybrid: 'Hybrid', irons: 'Irons', wedge: 'Wedge', putter: 'Putter', set: 'Boxed set' };
+const modelIds = Object.keys(MODEL_PRICES);
+const dealCount = DEALS.length;
 ---
-<App title="First clubs" tab="clubs">
-  <div class="page">
-    <span class="badge">Arrives in build 6</span>
-    <h1>Your first clubs</h1>
-    <p class="lede">A 5-tap fitting, a visual starter bag and verified deals with dated prices.</p>
-    <section class="panel" aria-label="What this tab will show">
-      <div class="tiles">
-        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10l-1 12H8z" /><path d="M9 8V4M12 8V3M15 8V5" /></svg><b>Starter bag</b><span>9 clubs, what each one does</span></div>
-        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.25" /></svg><b>Fair price check</b><span>Is this used deal good?</span></div>
-        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9 17 20 6" /></svg><b>Verified links</b><span>Plain links, no affiliate tags</span></div>
+<App title="First clubs, fitting & deals" tab="clubs">
+  <div class="cl-page">
+    <header class="cl-head">
+      <h1 class="cl-h1">Your first clubs</h1>
+      <p class="cl-sub">Answer a few taps. Get your flex, shaft and three ways to build a bag.</p>
+    </header>
+
+    <div class="cl-top">
+      <section class="cl-card cl-wiz" aria-labelledby="cl-wiz-h">
+        <div class="cl-card-head">
+          <h2 id="cl-wiz-h" class="cl-h2">Fit finder</h2>
+          <span class="cl-hint">Tap what fits you</span>
+        </div>
+
+        <fieldset class="cl-q">
+          <legend class="cl-q-label"><span>Height</span><span class="cl-q-val num" id="cl-height-val">5&#8242;10&#8243;</span></legend>
+          <div class="cl-tiles cl-tiles-h" role="radiogroup" aria-label="Height" id="cl-height">
+            {heights.map((h) => (
+              <button type="button" role="radio" class="cl-tile cl-tile-sm num" data-h={h} aria-checked={h === 70 ? 'true' : 'false'} tabindex={h === 70 ? 0 : -1}>
+                <span>{ft(h)}</span>
+              </button>
+            ))}
+          </div>
+          <p class="cl-note num" id="cl-height-note"></p>
+        </fieldset>
+
+        <div class="cl-q-row">
+          <fieldset class="cl-q">
+            <legend class="cl-q-label"><span>Hand</span></legend>
+            <div class="seg-light cl-seg" role="group" aria-label="Handedness" id="cl-hand">
+              <button type="button" data-hand="rh" aria-pressed="true">Right</button>
+              <button type="button" data-hand="lh" aria-pressed="false">Left</button>
+            </div>
+          </fieldset>
+          <fieldset class="cl-q">
+            <legend class="cl-q-label"><span>Set type</span></legend>
+            <div class="cl-tiles cl-tiles-4" role="radiogroup" aria-label="Set type" id="cl-set">
+              {setTypes.map((s) => (
+                <button type="button" role="radio" class="cl-tile" data-set={s.id} aria-checked={s.id === 'mens' ? 'true' : 'false'} tabindex={s.id === 'mens' ? 0 : -1}>{s.label}</button>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+
+        <fieldset class="cl-q">
+          <legend class="cl-q-label"><span>How far does your 7-iron fly?</span></legend>
+          <div class="cl-tiles cl-tiles-speed" role="radiogroup" aria-label="7-iron carry" id="cl-speed">
+            {speeds.map((s) => (
+              <button type="button" role="radio" class="cl-tile cl-tile-2" data-speed={s.id} aria-checked={s.id === 'never' ? 'true' : 'false'} tabindex={s.id === 'never' ? 0 : -1}>
+                <b class="num">{s.label}</b><span>{s.sub}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset class="cl-q">
+          <legend class="cl-q-label"><span>Swing tempo</span><span class="cl-opt">optional</span></legend>
+          <div class="cl-tiles cl-tiles-3" role="radiogroup" aria-label="Swing tempo" id="cl-tempo">
+            {tempos.map((t) => (
+              <button type="button" role="radio" class="cl-tile" data-tempo={t.id} aria-checked={t.id === 'average' ? 'true' : 'false'} tabindex={t.id === 'average' ? 0 : -1}>{t.label}</button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset class="cl-q">
+          <legend class="cl-q-label"><span>Glove size</span><span class="cl-q-val" id="cl-grip-val"></span></legend>
+          <div class="cl-tiles cl-tiles-6" role="radiogroup" aria-label="Golf glove size" id="cl-glove">
+            {gloves.map((g) => (
+              <button type="button" role="radio" class="cl-tile" data-glove={g} aria-checked={g === 'M' ? 'true' : 'false'} tabindex={g === 'M' ? 0 : -1}>{g}</button>
+            ))}
+          </div>
+          <label class="cl-check">
+            <input type="checkbox" id="cl-joints" />
+            <span class="cl-check-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7" /></svg></span>
+            <span>Sore elbows, wrists or hands</span>
+          </label>
+        </fieldset>
+
+        <fieldset class="cl-q">
+          <legend class="cl-q-label"><label for="cl-budget">Budget</label><output class="cl-budget-val num" id="cl-budget-val" for="cl-budget">$500</output></legend>
+          <div class="cl-slider">
+            <input type="range" id="cl-budget" min={BUDGET_MIN} max={BUDGET_MAX} step={BUDGET_STEP} value="500" aria-valuetext="$500" />
+          </div>
+          <div class="cl-slider-ends num"><span>$\{BUDGET_MIN}</span><span>$\{BUDGET_MAX.toLocaleString('en-US')}</span></div>
+        </fieldset>
+        <GlossaryChips ids={['shaft-flex', 'graphite-steel', 'swing-speed', 'carry']} />
+      </section>
+
+      <div class="cl-live">
+        <section class="cl-card cl-result" aria-labelledby="cl-res-h" aria-live="polite">
+          <div class="cl-card-head">
+            <h2 id="cl-res-h" class="cl-h2">Your fit</h2>
+            <span class="cl-pill" id="cl-res-hand">Right-handed</span>
+          </div>
+          <div class="cl-res-grid">
+            <div class="cl-res-tile cl-res-flex">
+              <span class="cl-k">Shaft flex</span>
+              <b class="cl-flex-letter" id="cl-flex-letter">R</b>
+              <span class="cl-res-sub" id="cl-flex-label">Regular (R)</span>
+            </div>
+            <div class="cl-res-tile">
+              <span class="cl-k">Iron shafts</span>
+              <b class="cl-res-big" id="cl-shaft">Steel</b>
+              <span class="cl-res-sub">Woods &amp; hybrid: graphite</span>
+            </div>
+            <div class="cl-res-tile">
+              <span class="cl-k">Grip size</span>
+              <b class="cl-res-big" id="cl-grip">Standard</b>
+              <span class="cl-res-sub" id="cl-grip-style"></span>
+            </div>
+            <div class="cl-res-tile">
+              <span class="cl-k">Length</span>
+              <b class="cl-res-big num" id="cl-length">Standard</b>
+              <span class="cl-res-sub num" id="cl-loft"></span>
+            </div>
+          </div>
+          <p class="cl-copy" id="cl-copy"></p>
+          <div class="cl-shaft-reason">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20 15 5" /><path d="M15 5c3 0 4 2 3.5 4.5L17 14" /></svg>
+            <p id="cl-shaft-reason"></p>
+          </div>
+          <details class="cl-more">
+            <summary>Graphite vs steel, explained</summary>
+            <ul class="cl-guide">{SHAFT_GUIDE.map((s) => <li>{s}</li>)}</ul>
+          </details>
+          <p class="cl-len-note num" id="cl-len-note"></p>
+
+          <div class="cl-flextable" role="table" aria-label="Speed to flex table">
+            <div class="cl-ft-row cl-ft-head" role="row"><span role="columnheader">Driver speed</span><span role="columnheader">7-iron carry</span><span role="columnheader">Flex</span></div>
+            {FLEX_TABLE.map((r, i) => (
+              <div class="cl-ft-row num" role="row" data-ft={i}><span role="cell">{r.speed}</span><span role="cell">{r.carry}</span><span role="cell">{r.flex}</span></div>
+            ))}
+            <p class="cl-ft-note">Quick tempo: one step firmer. Smooth tempo: stay softer.</p>
+          </div>
+
+          <div class="cl-timing">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+            <p><b>Driver timing.</b> {DRIVER_TIMING}</p>
+          </div>
+          <a class="cl-next" href="#cl-builds">See your 3 bag builds <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg></a>
+        </section>
+
+        <section class="cl-card cl-bag" aria-labelledby="cl-bag-h">
+          <div class="cl-card-head">
+            <h2 id="cl-bag-h" class="cl-h2">The starter bag</h2>
+            <span class="cl-hint">Tap a club</span>
+          </div>
+          <div class="cl-bag-row" role="radiogroup" aria-label="Starter bag clubs" id="cl-bag-row">
+            {BAG.map((b, i) => (
+              <button type="button" role="radio" class="cl-bag-club" data-slot={b.slot} aria-checked={i === 1 ? 'true' : 'false'} tabindex={i === 1 ? 0 : -1} aria-label={b.name}>
+                <svg class="cl-sil" viewBox="0 0 64 96" aria-hidden="true" data-sil={b.slot}></svg>
+                <span class="cl-bag-name">{b.slot === 'hybrid' ? '4H / 5W' : b.slot === 'irons' ? '6\u2013PW' : b.slot === 'wedge' ? '56\u00b0' : b.slot === 'putter' ? 'Putter' : 'Driver'}</span>
+                <span class="cl-bag-later" data-later={b.slot} hidden>Later</span>
+              </button>
+            ))}
+          </div>
+          <div class="cl-bag-detail" id="cl-bag-detail" aria-live="polite"></div>
+          <GlossaryChips ids={['cc-460', 'cavity-back', 'offset', 'loft', 'bounce']} />
+        </section>
+      </div>
+    </div>
+
+    <section class="cl-card cl-builds" id="cl-builds" aria-labelledby="cl-builds-h">
+      <div class="cl-card-head cl-builds-head">
+        <div>
+          <h2 id="cl-builds-h" class="cl-h2">Three ways to build your bag</h2>
+          <p class="cl-hint num" id="cl-builds-sub"></p>
+        </div>
+      </div>
+      <div class="cl-modes" role="tablist" aria-label="Builder" id="cl-modes">
+        <button type="button" role="tab" id="cl-tab-used" data-mode="used" aria-selected="true" aria-controls="cl-build-panel"><b>Smart Used</b><span class="num" id="cl-mode-used"></span></button>
+        <button type="button" role="tab" id="cl-tab-new" data-mode="new" aria-selected="false" aria-controls="cl-build-panel" tabindex="-1"><b>New Boxed Set</b><span class="num" id="cl-mode-new"></span></button>
+        <button type="button" role="tab" id="cl-tab-custom" data-mode="custom" aria-selected="false" aria-controls="cl-build-panel" tabindex="-1"><b>Custom</b><span class="num" id="cl-mode-custom"></span></button>
+      </div>
+      <div class="cl-build-panel" id="cl-build-panel" role="tabpanel" aria-labelledby="cl-tab-used"></div>
+    </section>
+
+    <section class="cl-card cl-price" id="cl-price" aria-labelledby="cl-price-h">
+      <div class="cl-card-head">
+        <div>
+          <h2 id="cl-price-h" class="cl-h2">Fair-Price Checker</h2>
+          <p class="cl-hint">Same verified prices the builders use.</p>
+        </div>
+      </div>
+      <div class="cl-price-grid">
+        <div class="cl-price-form">
+          <div class="cl-field">
+            <label class="cl-q-label" for="cl-pc-model">Club or set</label>
+            <div class="cl-select">
+              <select id="cl-pc-model">
+                <optgroup label="Not sure of the model?">
+                  <option value="cat:driver">Any used driver</option>
+                  <option value="cat:hybrid">Any used hybrid</option>
+                  <option value="cat:irons">Any used iron set</option>
+                  <option value="cat:wedge">Any used wedge</option>
+                  <option value="cat:putter">Any used putter</option>
+                </optgroup>
+                {(['driver', 'hybrid', 'irons', 'wedge', 'putter', 'set'] as const).map((c) => (
+                  <optgroup label={catLabels[c]}>
+                    {modelIds.filter((id) => MODEL_PRICES[id].category === c).map((id) => <option value={id} selected={id === 'drv-cw-rogue-st-max'}>{id}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
+            </div>
+          </div>
+          <fieldset class="cl-q" id="cl-pc-age-wrap">
+            <legend class="cl-q-label"><span>Age</span></legend>
+            <div class="cl-tiles cl-tiles-3" role="radiogroup" aria-label="Age" id="cl-pc-age">
+              <button type="button" role="radio" class="cl-tile" data-age="recent" aria-checked="false" tabindex="-1">0\u20133 yrs</button>
+              <button type="button" role="radio" class="cl-tile" data-age="mid" aria-checked="true" tabindex="0">4\u20136 yrs</button>
+              <button type="button" role="radio" class="cl-tile" data-age="old" aria-checked="false" tabindex="-1">7+ yrs</button>
+            </div>
+          </fieldset>
+          <fieldset class="cl-q" id="cl-pc-grade-wrap">
+            <legend class="cl-q-label"><span>Condition</span></legend>
+            <div class="cl-tiles cl-tiles-4" role="radiogroup" aria-label="Condition" id="cl-pc-grade">
+              {GRADES.map((g) => (
+                <button type="button" role="radio" class="cl-tile cl-tile-2" data-grade={g.id} aria-checked={g.id === 'vg' ? 'true' : 'false'} tabindex={g.id === 'vg' ? 0 : -1}><b>{g.label.split(' (')[0]}</b>{g.label.includes('(') && <span>{g.label.split(' (')[1].replace(')', '')}</span>}</button>
+              ))}
+            </div>
+          </fieldset>
+          <div class="cl-field">
+            <label class="cl-q-label" for="cl-pc-ask">Asking price</label>
+            <div class="cl-money"><span aria-hidden="true">$</span><input id="cl-pc-ask" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 220" /></div>
+          </div>
+        </div>
+        <div class="cl-price-out" id="cl-pc-out" aria-live="polite"></div>
+      </div>
+      <div class="cl-two">
+        <div>
+          <h3 class="cl-h3">6-point inspection</h3>
+          <ol class="cl-inspect">
+            {INSPECT.map((x, i) => (
+              <li><span class="cl-inspect-n num">{i + 1}</span><span><b>{x.name}</b><span>{x.tip}</span></span></li>
+            ))}
+          </ol>
+        </div>
+        <div>
+          <h3 class="cl-h3">Red flags</h3>
+          <ul class="cl-flags">
+            {RED_FLAGS.map((x) => (
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4" /><path d="M6 5h11l-2 4 2 4H6" /></svg><span><b>{x.item}</b><span>{x.why}</span></span></li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
-    <div class="row">
-      <a class="cta" href={withBase('/?club=driver&view=face')}>Compare the 6 clubs in 3D</a>
-    </div>
+
+    <section class="cl-card cl-brands" id="cl-brands" aria-labelledby="cl-brands-h">
+      <div class="cl-card-head">
+        <div>
+          <h2 id="cl-brands-h" class="cl-h2">Brands &amp; models</h2>
+          <p class="cl-hint">Tap a model: which version to buy, and which to avoid.</p>
+        </div>
+      </div>
+      <p class="cl-rule"><b>Used-club rule.</b> {USED_RULE}</p>
+      <div class="cl-brand-list">
+        {BRAND_SHEETS.map((b, bi) => (
+          <div class="cl-brand">
+            <div class="cl-brand-name"><b>{b.brand}</b><span>{b.buyRule}</span></div>
+            <div class="cl-chips">
+              {b.chips.map((c, ci) => (
+                <button type="button" class="cl-chip" data-brand={bi} data-chip={ci} aria-haspopup="dialog">{c.label}</button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <GlossaryChips ids={['sgi', 'blade', 'draw-bias', 'forged']} />
+    </section>
+
+    <section class="cl-card cl-skip" id="cl-skip" aria-labelledby="cl-skip-h">
+      <div class="cl-card-head">
+        <div>
+          <h2 id="cl-skip-h" class="cl-h2">Skip for now</h2>
+          <p class="cl-hint">Coach Marcus’s list for your first season.</p>
+        </div>
+      </div>
+      <ul class="cl-skip-list">
+        {SKIP_FOR_NOW.map((s) => (
+          <li>
+            <svg class="cl-sil cl-sil-skip" viewBox="0 0 64 96" aria-hidden="true" data-skip={s.id}></svg>
+            <span class="cl-skip-txt"><s>{s.item}</s><span class="cl-skip-instead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>{s.instead}</span><span class="cl-skip-why">{s.why}</span></span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="cl-card cl-deals" id="cl-deals" aria-labelledby="cl-deals-h">
+      <div class="cl-card-head">
+        <div>
+          <h2 id="cl-deals-h" class="cl-h2">Verified deals</h2>
+          <p class="cl-hint num">{dealCount} prices checked on real store pages · {freshness(PRICES_VERIFIED_AT).label}</p>
+        </div>
+      </div>
+      <div class="cl-deal-filters">
+        <div class="cl-chips" role="group" aria-label="Deal category" id="cl-deal-cat">
+          <button type="button" class="cl-chip" data-cat="all" aria-pressed="true">All</button>
+          {(['driver', 'hybrid', 'irons', 'wedge', 'putter', 'set'] as const).map((c) => (
+            <button type="button" class="cl-chip" data-cat={c} aria-pressed="false">{catLabels[c]}</button>
+          ))}
+        </div>
+        <div class="cl-deal-hand">
+          <div class="seg-light cl-seg" role="group" aria-label="Show deals for hand" id="cl-deal-hand">
+            <button type="button" data-hand="rh" aria-pressed="true">Right-handed</button>
+            <button type="button" data-hand="lh" aria-pressed="false">Left-handed</button>
+          </div>
+        </div>
+      </div>
+      <p class="cl-note" id="cl-deal-note" hidden></p>
+      <div class="cl-deal-grid" id="cl-deal-grid"></div>
+      <button type="button" class="cl-more-btn" id="cl-deal-more" hidden>Show more deals</button>
+      <p class="cl-fine">Plain links to each store. Prices change; check the store page before you buy. <a href={withBase('/about/#disclosure')}>How we link</a></p>
+    </section>
   </div>
+
+  <dialog class="cl-sheet" id="cl-sheet" aria-labelledby="cl-sheet-title">
+    <div class="cl-sheet-inner">
+      <div class="cl-sheet-head">
+        <div><span class="cl-k" id="cl-sheet-brand"></span><h2 class="cl-h2" id="cl-sheet-title"></h2></div>
+        <button type="button" class="cl-close" id="cl-sheet-close" aria-label="Close model sheet">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <div class="cl-sheet-body" id="cl-sheet-body"></div>
+    </div>
+  </dialog>
+  <GlossaryPop />
 </App>
+<script>
+  import '../../scripts/clubs';
+</script>

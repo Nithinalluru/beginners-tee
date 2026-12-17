@@ -71,13 +71,25 @@ function markingsTexture(): THREE.CanvasTexture {
 export function makeMat() {
   const group = new THREE.Group(); group.name = 'mat';
   const turf = matTexture('mat'); const green = matTexture('green');
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: turf.map, bumpMap: turf.bump, bumpScale: 0.6, roughness: 0.96, metalness: 0 });
-  const W = 1.6, D = 1.6, T = 0.012;
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(W, T, D, 1, 1, 1), mat);
-  slab.position.set(0, -T / 2, -0.22);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: turf.map, bumpMap: turf.bump, bumpScale: 0.6, roughness: 0.96, metalness: 0, transparent: true, depthWrite: true });
+  // J2: soften the hard-edged floating mat: radial alpha fade so the mat dissolves into the studio floor.
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying vec2 vMatXZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMatXZ = position.xz;');
+    sh.fragmentShader = 'varying vec2 vMatXZ;\n' + sh.fragmentShader.replace('#include <dithering_fragment>',
+      'float md = length(vMatXZ / vec2(0.80, 0.80));\n diffuseColor.a *= 1.0 - smoothstep(0.80, 1.0, md);\n #include <dithering_fragment>');
+  };
+  mat.customProgramCacheKey = () => 'bt-mat-fade-v1';
+  const W = 1.6, D = 1.6;
+  // flat disc-like plane (no visible slab sides) centred on the stance
+  const slab = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 1, 1).rotateX(-Math.PI / 2), mat);
+  slab.position.set(0, -0.0005, -0.22);
   slab.receiveShadow = true; group.add(slab);
   const deco = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshBasicMaterial({ map: markingsTexture(), transparent: true, depthWrite: false, toneMapped: false }));
   deco.rotation.x = -Math.PI / 2; deco.position.set(0, 0.0004, -0.22 + 0.22); deco.renderOrder = 1; group.add(deco);
+  (deco.material as THREE.MeshBasicMaterial).onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying vec2 vDecoXZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDecoXZ = position.xy;');
+    sh.fragmentShader = 'varying vec2 vDecoXZ;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', 'float dd = length(vDecoXZ / vec2(0.80, 0.80));\n diffuseColor.a *= 1.0 - smoothstep(0.78, 1.0, dd);\n #include <dithering_fragment>');
+  };
   // putting cup (only on the green)
   const cup = new THREE.Mesh(new THREE.CylinderGeometry(4.25 * IN / 2, 4.25 * IN / 2, 0.004, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0x0b0f0d, roughness: 1, side: THREE.DoubleSide }));
   cup.position.set(1.4, 0.0005, 0); cup.visible = false; group.add(cup);

@@ -1,0 +1,53 @@
+/* Grip Studio (src/studio/grip) – all presentation lives here; no inline styles anywhere. */
+.gs { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; color: #e9efe9; font: 14px/1.45 var(--font-sans, 'Inter Variable', system-ui, sans-serif); }
+.gs-stage { position: relative; min-height: 420px; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, #16201c, #0f2a1f); }
+.gs-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.gs-canvas:active { cursor: grabbing; }
+.gs-panel { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 14px; background: #121a17; border: 1px solid #24332c; }
+.gs-seg { display: flex; gap: 6px; }
+.gs-seg--wrap { flex-wrap: wrap; }
+.gs-btn { appearance: none; border: 1px solid #2f4239; background: #18231f; color: #dfe8e2; padding: 6px 10px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; }
+.gs-btn:hover { border-color: #e8b931; }
+.gs-btn[aria-pressed='true'] { background: #e8b931; border-color: #e8b931; color: #13201a; font-weight: 600; }
+.gs-btn:focus-visible, .gs-range:focus-visible, .gs-toggle input:focus-visible { outline: 2px solid #e8b931; outline-offset: 2px; }
+.gs-field { display: flex; flex-direction: column; gap: 4px; }
+.gs-label { font-weight: 600; font-size: 13px; letter-spacing: .02em; }
+.gs-range { width: 100%; accent-color: #e8b931; }
+.gs-range:disabled { opacity: .45; }
+.gs-range--pressure { accent-color: #ff8a3d; }
+.gs-ticks { display: flex; justify-content: space-between; font-size: 12px; color: #9fb3a8; }
+.gs-note, .gs-cue, .gs-chip, .gs-feel, .gs-callout { margin: 0; font-size: 12.5px; color: #b8c7be; }
+.gs-chip { padding: 8px 10px; border-radius: 10px; background: #1a2621; border-left: 3px solid #e8b931; }
+.gs-callout { font-weight: 600; color: #f2d27a; }
+.gs-warn { display: none; margin: 0; font-size: 12.5px; font-weight: 600; color: #ff8a73; }
+.gs--tense .gs-warn { display: block; }
+.gs-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.gs-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.gs-toggle input { accent-color: #e8b931; }
+.gs-readout { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: 13px; }
+.gs-readout dt { color: #9fb3a8; }
+.gs-readout dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  .gs { grid-template-columns: 1fr; }
+  .gs-stage { min-height: 320px; }
+}
+@media (prefers-reduced-motion: reduce) { .gs-btn { transition: none; } }
+.gs-flight { margin: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; border-radius: 10px; background: #0f1714; border: 1px solid #24332c; }
+.gs-flight__cap { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #9fb3a8; }
+.gs-flight__svg { display: block; width: 100%; height: auto; }
+.gs-flight__bg { fill: #16201c; }
+.gs-flight__target { stroke: #6f857a; stroke-width: 1.2; stroke-dasharray: 4 4; }
+.gs-flight__lbl, .gs-flight__side { fill: #9fb3a8; font: 600 9px var(--font-sans, 'Inter Variable', system-ui, sans-serif); }
+.gs-flight__path { fill: none; stroke: #f2d27a; stroke-width: 2.6; stroke-linecap: round; }
+.gs-flight__head { fill: #f2d27a; }
+.gs-flight__club { fill: #c9ced3; stroke: #7d868c; stroke-width: 0.8; }
+.gs-flight__facenormal { stroke: #ff8a3d; stroke-width: 2; }
+.gs-flight__ball { fill: #ffffff; stroke: #9aa39e; stroke-width: 0.8; }
+.gs-flight__note { margin: 0; font-size: 12.5px; color: #dfe8e2; }
+.gs-build { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 10px; background: #1a2621; border: 1px solid #24332c; }
+.gs-build--active { border-color: #e8b931; }
+.gs-build__text { margin: 0; font-size: 12.5px; color: #dfe8e2; }
+.gs-build__dots { display: flex; gap: 6px; }
+.gs-build__dot { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #2f4239; background: #18231f; color: #dfe8e2; font: inherit; font-size: 12px; cursor: pointer; }
+.gs-build__dot[aria-current='true'] { background: #e8b931; border-color: #e8b931; color: #13201a; font-weight: 700; }
+.gs-btn[hidden], .gs-build [hidden] { display: none; }

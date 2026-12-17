@@ -1,0 +1,13 @@
+---
+/**
+ * Curated tap-to-define glossary chips (spec NN-4, §1.5). Pass only the few ids a screen actually uses.
+ * One shared popover per page is rendered by <GlossaryPop /> and wired by src/scripts/glossary.ts.
+ */
+import { termById } from '../content/glossary';
+interface Props { ids: string[]; label?: string; class?: string; }
+const { ids, label = 'Words to know', class: cls } = Astro.props;
+const terms = ids.map((id) => termById(id)).filter((t): t is NonNullable<typeof t> => !!t);
+---
+<div class:list={['gloss', cls]} role="group" aria-label={label}>
+  {terms.map((t) => <button type="button" class="gloss-chip" data-gloss={t.id} aria-haspopup="dialog">{t.term}</button>)}
+</div>

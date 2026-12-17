@@ -58,6 +58,27 @@ export interface PoseInput {
   leadGrip: HandGrip;
   trailGrip: HandGrip;
   look: THREE.Vector3;          // gaze target (ball)
+  // ---- optional swing / setup refinements (address defaults keep M1 behaviour plus the critic fixes)
+  /** Desired shoulder-line tilt, degrees, trail side lower (per club). Built from spine tilt + trail clavicle depression. */
+  shoulderTiltDeg?: number;
+  /** Pelvis turn about the bent spine axis, degrees (+ = open toward the target). */
+  hipTurnDeg?: number;
+  /** Shoulder (thorax) turn about the bent spine axis, degrees (+ = open toward the target). */
+  shoulderTurnDeg?: number;
+  /** Lateral bend of the thorax toward the trail side, degrees (finish / top). */
+  sideBendDeg?: number;
+  /** Head yaw toward the target relative to the thorax, degrees. */
+  headYawDeg?: number;
+  /** Trail heel rolls up onto the toe (finish), degrees. */
+  trailHeelRollDeg?: number;
+  /** Lead heel lifts (finish), 0..1 of ~35°. */
+  leadHeelLiftDeg?: number;
+  /** Lead knee folds inward toward the trail side at the finish, metres. */
+  leadKneeIn?: number;
+  /** Per-side elbow pole override (rig-space direction from the shoulder toward where the elbow points). */
+  elbowPole?: Partial<Record<'L' | 'R', THREE.Vector3>>;
+  /** Putter grip: elbows on the shaft line (forearms = shaft, DTL). */
+  putterArms?: boolean;
 }
 
 type BoneName = string;
@@ -79,6 +100,8 @@ export class Golfer {
   readonly heelRest: Record<'L' | 'R', THREE.Vector3>;
   readonly eyeRest: THREE.Vector3;
   private palmRest: Record<'L' | 'R', THREE.Vector3> = { L: V(), R: V() };
+  /** Neck/head flexion relative to the upper thorax at the last pose, degrees. */
+  lastNeckFlex = 0;
 
   constructor(gltf: GLTF, material: THREE.Material) {
     this.object = gltf.scene.getObjectByName('Golfer')!;
@@ -207,12 +230,16 @@ export class Golfer {
   pose(p: PoseInput, gripStyle: 'full' | 'putter' = 'full') {
     const R = this.rest;
     this.setQ = {};
-    // ---- pelvis & spine
+    // ---- pelvis & spine (hip hinge, lateral tilt, and swing turns about the bent spine axis)
     const hinge = p.hingeDeg * DEG; const tilt = p.tiltDeg * DEG;
     const qx = (a: number) => Q().setFromAxisAngle(V(1, 0, 0), a);
     const qz = (a: number) => Q().setFromAxisAngle(V(0, 0, 1), a);
     const pelvisPitch = hinge * 0.82;
-    const qRoot = qz(tilt * 0.15).multiply(qx(pelvisPitch));
+    const hipTurn = (p.hipTurnDeg ?? 0) * DEG; const shTurn = (p.shoulderTurnDeg ?? 0) * DEG;
+    const sideBend = (p.sideBendDeg ?? 0) * DEG;
+    // turn about the body's own long axis (after the hinge), + = open (chest turns toward the target)
+    const turn = (a: number) => Q().setFromAxisAngle(V(0, 1, 0), a);
+    const qRoot = qz(tilt * 0.15).multiply(qx(pelvisPitch)).multiply(turn(hipTurn));
     this.setWorld('root', qRoot);
     const hipRest = R['upperleg01.L'].clone().add(R['upperleg01.R']).multiplyScalar(0.5);
     const hipTarget = p.hip.clone().add(V(p.pelvisShift, 0, 0));
@@ -220,23 +247,40 @@ export class Golfer {
     const spine = ['spine05', 'spine04', 'spine03', 'spine02', 'spine01'];
     spine.forEach((b, i) => {
       const k = (i + 1) / spine.length;
-      this.setWorld(b, qz(tilt * (0.25 + 0.75 * k)).multiply(qx(pelvisPitch + (hinge - pelvisPitch) * Math.min(1, k * 1.6))));
+      const t = hipTurn + (shTurn - hipTurn) * Math.min(1, k * 1.15);
+      this.setWorld(b, qz(tilt * (0.25 + 0.75 * k) - sideBend * k).multiply(qx(pelvisPitch + (hinge - pelvisPitch) * Math.min(1, k * 1.6))).multiply(turn(t)));
     });
     this.fk();
-    // ---- neck & head look at the ball (keep chin off the chest)
-    const eyeNow = this.wp['head'].clone().add(this.eyeRest.clone().sub(R['head']).applyQuaternion(this.wq['spine01']));
+    // ---- neck & head: look down at the ball, but cap neck/head flexion relative to the upper thorax at 15°
+    // (Coach Marcus P0-1: brow/eyes/nose visible face-on, fist-sized chin-to-chest gap DTL)
+    const qThorax = this.wq['spine01'].clone();
+    const thoraxFwd = V(0, 0, 1).applyQuaternion(qThorax);
+    const eyeNow = this.wp['head'].clone().add(this.eyeRest.clone().sub(R['head']).applyQuaternion(qThorax));
     const toBall = p.look.clone().sub(eyeNow);
     const below = Math.atan2(-toBall.y, Math.hypot(toBall.x, toBall.z));
-    const extra = Math.max(0, below - hinge) * 0.85;
+    const thoraxPitch = Math.atan2(thoraxFwd.y, Math.hypot(thoraxFwd.x, thoraxFwd.z)) * -1; // how far the thorax leans forward
+    void thoraxPitch;
+    const extra = Math.min(15 * DEG, Math.max(0, (below - hinge) * 0.35));
+    this.lastNeckFlex = extra / DEG;
+    const yaw = (p.headYawDeg ?? 0) * DEG;
     const neck = ['neck01', 'neck02', 'neck03', 'head'];
     neck.forEach((b, i) => {
       const k = (i + 1) / neck.length;
-      this.setWorld(b, qz(tilt * (1 - 0.35 * k)).multiply(qx(hinge + extra * k)));
+      this.setWorld(b, qz(tilt * (1 - 0.35 * k) - sideBend).multiply(qx(hinge + extra * k)).multiply(turn(shTurn + yaw * k)));
     });
-    // shoulders: let the arms hang, slight protraction
+    // ---- shoulders: arms hang; trail shoulder lower (per-club shoulder tilt) via trail clavicle depression + protraction
+    const wantTilt = p.shoulderTiltDeg;
+    const extraDep = wantTilt === undefined ? 0 : Math.max(0, Math.min(30, wantTilt - p.tiltDeg + 2.5)) * DEG * 1.35;
     for (const s of ['L', 'R'] as const) {
       const sg = s === 'L' ? 1 : -1;
-      this.setWorld('clavicle.' + s, this.wq['spine01'].clone().multiply(Q().setFromEuler(new THREE.Euler(0.10, 0, -sg * 0.06))));
+      const trail = s === 'R';
+      // depression lowers the outer clavicle: rotate about the thorax forward axis (z), sign mirrored per side
+      const dep = trail ? extraDep : 0;
+      const prot = trail ? extraDep * 0.6 : 0;
+      const q = Q().setFromEuler(new THREE.Euler(0.10 - (trail ? 0 : 0), 0, -sg * 0.06));
+      const qDep = Q().setFromAxisAngle(V(0, 0, 1), -sg * dep);
+      const qProt = Q().setFromAxisAngle(V(0, 1, 0), -sg * prot);
+      this.setWorld('clavicle.' + s, this.wq['spine01'].clone().multiply(qProt).multiply(qDep).multiply(q));
     }
     this.fk();
     // ---- hands on the grip, arms by IK
@@ -251,8 +295,23 @@ export class Golfer {
       const l1 = R['lowerarm01.' + s].distanceTo(R['upperarm01.' + s]);
       const l2 = R['wrist.' + s].distanceTo(R['lowerarm01.' + s]);
       const sg = s === 'L' ? 1 : -1;
-      const hipSide = this.wp['upperleg01.' + s];
-      const pole = hipSide.clone().sub(S).normalize().multiplyScalar(0.6).add(V(sg * 0.25, 0, -0.75)).normalize();
+      let pole: THREE.Vector3;
+      const override = p.elbowPole?.[s];
+      if (override) {
+        pole = override.clone().normalize();
+      } else if (p.putterArms || gripStyle === 'putter') {
+        // P0-4: elbow sits on the shaft extension above the hands, inside the DTL plane
+        const desired = g.at.clone().add(g.up.clone().normalize().multiplyScalar(l2));
+        pole = desired.sub(S).normalize();
+      } else if (s === 'R') {
+        // P0-3: trail elbow points at the trail front hip pocket -> nearly straight diagonal arm
+        const hip = this.wp['upperleg01.R'];
+        const pocket = hip.clone().add(V(-0.02, 0.10, 0.10));
+        pole = pocket.sub(S).normalize();
+      } else {
+        const hipSide = this.wp['upperleg01.' + s];
+        pole = hipSide.clone().sub(S).normalize().multiplyScalar(0.6).add(V(sg * 0.25, 0, -0.75)).normalize();
+      }
       const ik = this.twoBone(S, wristT, l1, l2, pole);
       const restPole = V(0, 0, -1);
       const qU = frameQuat(R['lowerarm01.' + s].clone().sub(R['upperarm01.' + s]), restPole, ik.mid.clone().sub(S), ik.n);
@@ -271,7 +330,9 @@ export class Golfer {
     // ---- fingers wrap the handle
     for (const s of ['L', 'R'] as const) {
       const g = grips[s]; const n = this.palmRest[s];
-      const curls = gripStyle === 'putter' ? [[40, 70, 40], [45, 75, 40], [50, 78, 40], [55, 80, 40]] : [[52, 82, 46], [62, 88, 50], [70, 90, 52], [78, 92, 54]];
+      // trail index finger curls onto the grip (J2: no stiffly extended index DTL)
+      const curls = gripStyle === 'putter' ? [[40, 70, 40], [45, 75, 40], [50, 78, 40], [55, 80, 40]]
+        : s === 'R' ? [[70, 90, 60], [66, 90, 52], [72, 92, 54], [78, 92, 54]] : [[52, 82, 46], [62, 88, 50], [70, 90, 52], [78, 92, 54]];
       [2, 3, 4, 5].forEach((f, fi) => {
         const b1 = 'finger' + f + '-1.' + s;
         const dir = this.tailRest[b1].clone().sub(R[b1]).normalize();
@@ -298,13 +359,25 @@ export class Golfer {
     const feet: Record<'L' | 'R', PoseInput['heelLead']> = { L: p.heelLead, R: p.heelTrail };
     for (const s of ['L', 'R'] as const) {
       const f = feet[s];
-      const qFoot = Q().setFromAxisAngle(V(0, 1, 0), f.yawDeg * DEG).multiply(qx(-f.lift));
-      const ankleT = f.pos.clone().add(R['foot.' + s].clone().sub(this.heelRest[s]).applyQuaternion(qFoot));
+      const roll = (s === 'R' ? (p.trailHeelRollDeg ?? 0) : (p.leadHeelLiftDeg ?? 0)) * DEG;
+      const qYaw = Q().setFromAxisAngle(V(0, 1, 0), f.yawDeg * DEG);
+      const qFoot = qYaw.clone().multiply(qx(-f.lift - roll));
+      let ankleT = f.pos.clone().add(R['foot.' + s].clone().sub(this.heelRest[s]).applyQuaternion(qFoot));
+      if (roll) {
+        // roll onto the ball of the foot: keep the toe planted where it was, swing the heel up and in
+        const flat = f.pos.clone().add(R['foot.' + s].clone().sub(this.heelRest[s]).applyQuaternion(qYaw.clone().multiply(qx(-f.lift))));
+        const toeRest = this.heelRest[s].clone().add(V(0, 0.01, 0.25));
+        const toeFlat = flat.clone().add(toeRest.clone().sub(R['foot.' + s]).applyQuaternion(qYaw.clone().multiply(qx(-f.lift))));
+        const toeNow = ankleT.clone().add(toeRest.clone().sub(R['foot.' + s]).applyQuaternion(qFoot));
+        ankleT = ankleT.clone().add(toeFlat.sub(toeNow));
+        ankleT.y = Math.max(ankleT.y, flat.y);
+      }
       const H = this.wp['upperleg01.' + s];
       const l1 = R['lowerleg01.' + s].distanceTo(R['upperleg01.' + s]);
       const l2 = R['foot.' + s].distanceTo(R['lowerleg01.' + s]);
       const sg = s === 'L' ? 1 : -1;
       const pole = V(-sg * 0.12, 0, 1).applyAxisAngle(V(0, 1, 0), f.yawDeg * DEG * 0.5);
+      if (s === 'L' && p.leadKneeIn) pole.x -= p.leadKneeIn * 6;
       const ik = this.twoBone(H, ankleT, l1, l2, pole);
       const restPole = V(0, 0, 1);
       this.setWorld('upperleg01.' + s, frameQuat(R['lowerleg01.' + s].clone().sub(R['upperleg01.' + s]), restPole, ik.mid.clone().sub(H), ik.n));

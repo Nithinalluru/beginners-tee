@@ -1,22 +1,236 @@
 ---
 import App from '../../layouts/App.astro';
+import GlossaryChips from '../../components/GlossaryChips.astro';
+import GlossaryPop from '../../components/GlossaryPop.astro';
 import { withBase } from '../../lib/url';
+import { FAULTS, FAULT_GROUPS } from '../../content/faults';
+import { fillHand } from '../../content/drills';
+import { simulateShot, type ShotResult } from '../../lib/dplane';
+import '../../styles/fix.css';
+
+// Tile flight shapes: top view of the real simulated flight (RH), mirrored in CSS for LH.
+function tilePath(r: ShotResult) {
+  const pts = r.points;
+  const maxZ = Math.max(...pts.map((p) => p.z), 1);
+  const xs = pts.map((p) => p.x);
+  const span = Math.max(...xs.map(Math.abs), 1);
+  const X = (x: number) => 40 + (x / span) * 26;
+  const Y = (z: number) => 60 - (z / maxZ) * 50;
+  const land = pts.findIndex((p, i) => p.phase === 'roll' && i > 0);
+  const li = land > 0 && r.input.club !== 'putter' ? land - 1 : pts.length - 1;
+  const d = (a: number, b: number) => pts.slice(a, b + 1).map((p, i) => (i ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(p.z).toFixed(1)).join(' ');
+  return { air: d(0, li), roll: li < pts.length - 1 ? d(li, pts.length - 1) : '', lx: X(pts[li].x), ly: Y(pts[li].z) };
+}
+const tiles = FAULTS.map((f) => ({ f, ...tilePath(simulateShot(f.miss, 'rh')) }));
 ---
-<App title="Fix my miss" tab="fix">
-  <div class="page">
-    <span class="badge">Arrives in build 4</span>
-    <h1>Fix your miss</h1>
-    <p class="lede">Tap the shot you hit. See why it curved. Get one feel and two drills.</p>
-    <section class="panel" aria-label="What this tab will show">
-      <div class="tiles">
-        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20c5-1 9-7 10-15" /><path d="M13 5c2 6 5 9 8 10" /></svg><b>Pick your miss</b><span>13 real 3D ball flights</span></div>
-        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16" /><path d="M12 18 18 6" /><path d="M12 18 7 7" /></svg><b>See the cause</b><span>Clubface vs. swing path, drawn to scale</span></div>
-        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20 9.5 5M18 20 14.5 5M4 20h16" /></svg><b>Two drills</b><span>Animated, matched to the cause</span></div>
+<App title="Fix my miss" tab="fix" description="Tap the shot you hit, see it fly in 3D, and get one cause, one feel and two drills.">
+  <div class="fx" id="fx" data-step="pick" data-hand="rh">
+    <section class="fx-stage" id="fx-stage" aria-label="3D ball-flight stage">
+      <canvas class="fx-canvas" id="fx-canvas" aria-hidden="true"></canvas>
+      <svg class="fx-still" id="fx-still" viewBox="0 0 300 300" preserveAspectRatio="xMidYMid meet" aria-label="Ball flight, top view" data-hidden="true"></svg>
+
+      <div class="fx-hud-top">
+        <div class="fx-hud-left">
+          <span class="fx-hand-badge" id="fx-badge">RH</span>
+          <div class="fx-seg" role="group" aria-label="Handedness">
+            <button type="button" data-hand="rh" aria-pressed="true">RH</button>
+            <button type="button" data-hand="lh" aria-pressed="false">LH</button>
+          </div>
+        </div>
+        <div class="fx-seg" role="group" aria-label="Camera">
+          <button type="button" data-cam="behind" aria-pressed="true">Behind</button>
+          <button type="button" data-cam="top" aria-pressed="false">Top</button>
+        </div>
       </div>
+
+      <div class="fx-caption" id="fx-caption" aria-live="polite">
+        <b id="fx-cap-title">Pick the shot you hit</b>
+        <span id="fx-cap-sub">Your flight appears here in 3D</span>
+      </div>
+
+      <figure class="fx-dp" id="fx-dp" hidden>
+        <svg class="fx-dp-svg" id="fx-dp-svg" viewBox="0 0 180 150" aria-hidden="true"></svg>
+        <figcaption class="fx-dp-cap">
+          <span class="fx-dp-row"><i class="fx-dot fx-dot-face"></i>Face to target <b class="num" id="fx-dp-ftt">0°</b></span>
+          <span class="fx-dp-row"><i class="fx-dot fx-dot-path"></i>Face to path <b class="num" id="fx-dp-ftp">0°</b></span>
+          <span class="fx-dp-tag">Top view · <span id="fx-dp-badge">RH</span></span>
+        </figcaption>
+      </figure>
+
+      <div class="fx-legend" id="fx-legend" hidden>
+        <span class="fx-lg"><i class="fx-sw fx-sw-miss"></i><span id="fx-lg-miss">Your miss</span></span>
+        <span class="fx-lg" id="fx-lg-fix-wrap"><i class="fx-sw fx-sw-fix"></i>Fixed</span>
+        <span class="fx-lg" id="fx-lg-band-wrap"><i class="fx-sw fx-sw-band"></i>Miss zone</span>
+      </div>
+
+      <button type="button" class="fx-replay" id="fx-replay" aria-label="Replay the flight">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M4 4.5V9h4.5" /></svg>
+      </button>
     </section>
-    <div class="row">
-      <a class="cta" href={withBase('/?view=face')}>See your setup in 3D</a>
-      <a class="cta cta-2" href={withBase('/?view=setup')}>Check ball position</a>
+
+    <aside class="fx-sheet" id="fx-sheet">
+      <!-- STEP 1: pick your miss -->
+      <section class="fx-step" data-view="pick" aria-labelledby="fx-pick-title">
+        <header class="fx-head">
+          <h1 class="fx-title" id="fx-pick-title">What did your ball do?</h1>
+          <p class="fx-sub">Tap the shot that looks like yours.</p>
+        </header>
+        {FAULT_GROUPS.map((g) => (
+          <div class="fx-group">
+            <h2 class="fx-group-title">{g.label}</h2>
+            <div class="fx-tiles">
+              {tiles.filter((t) => t.f.group === g.id).map((t) => (
+                <button type="button" class="fx-tile" data-fault={t.f.id} aria-pressed="false">
+                  <svg class="fx-tile-svg" viewBox="0 0 80 66" aria-hidden="true">
+                    <path class="fx-tile-target" d="M40 62V6" />
+                    <path class="fx-tile-air" d={t.air} />
+                    {t.roll && <path class="fx-tile-roll" d={t.roll} />}
+                    <circle class="fx-tile-ball" cx="40" cy="60" r="2.6" />
+                    <circle class="fx-tile-land" cx={t.lx} cy={t.ly} r="2.4" />
+                  </svg>
+                  <span class="fx-tile-text">
+                    <b class="fx-tile-head" data-fill={t.f.headline}>{fillHand(t.f.headline, 'rh')}</b>
+                    <span class="fx-tile-jargon">{t.f.jargon}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div class="fx-gloss-block">
+          <span class="fx-label">Words to know</span>
+          <GlossaryChips ids={['d-plane', 'clubface', 'path', 'start-line', 'curve', 'slice', 'hook']} />
+        </div>
+      </section>
+
+      <!-- shared: selected miss summary + clues + sliders + result -->
+      <section class="fx-step" data-view="miss" hidden>
+        <div class="fx-missbar">
+          <button type="button" class="fx-back" id="fx-back" aria-label="Back to all misses">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <div class="fx-missbar-text">
+            <span class="fx-kicker" id="fx-kicker">Your miss</span>
+            <h1 class="fx-title fx-title-sm" id="fx-miss-head"></h1>
+          </div>
+          <span class="fx-chip-slot" id="fx-miss-chip"></span>
+        </div>
+
+        <!-- STEP 2: clues -->
+        <div class="fx-clues" id="fx-clues" hidden>
+          <div class="fx-clue-block" id="fx-divot-block">
+            <h2 class="fx-h2">Where was the divot? <span class="fx-opt">optional</span></h2>
+            <div class="fx-clue-grid" id="fx-divots" role="group" aria-label="Divot"></div>
+          </div>
+          <div class="fx-clue-block">
+            <h2 class="fx-h2">Where did the ball hit the face? <span class="fx-opt">optional</span></h2>
+            <div class="fx-clue-grid" id="fx-strikes" role="group" aria-label="Strike mark"></div>
+          </div>
+          <div class="fx-warn" id="fx-clue-warn" role="alert" hidden>
+            <p class="fx-warn-title">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 20h18.4z" /><path d="M12 10v4.5" /><path d="M12 17.3v.2" /></svg>
+              <span>These clues don’t usually go together — re-check?</span>
+            </p>
+            <ul class="fx-warn-list" id="fx-clue-warn-list"></ul>
+            <div class="fx-warn-actions">
+              <button type="button" class="fx-btn" id="fx-change-clues">Change clues</button>
+              <button type="button" class="fx-btn" id="fx-continue">Continue anyway</button>
+            </div>
+          </div>
+          <div class="fx-actions">
+            <button type="button" class="fx-btn fx-btn-quiet" id="fx-skip">Skip clues</button>
+            <button type="button" class="fx-btn fx-btn-primary" id="fx-see">See my fix</button>
+          </div>
+          <div class="fx-gloss-block">
+            <span class="fx-label">Words to know</span>
+            <GlossaryChips ids={['divot', 'impact-tape', 'hosel', 'crown', 'path']} />
+          </div>
+        </div>
+
+        <!-- STEP 3: result -->
+        <div class="fx-result" id="fx-result" hidden>
+          <article class="fx-card" aria-labelledby="fx-cause-title">
+            <span class="fx-kicker">Root cause</span>
+            <h2 class="fx-cause" id="fx-cause-title"></h2>
+            <div class="fx-cause-chip" id="fx-cause-chip"></div>
+            <p class="fx-noise"><b>Ignore the noise:</b> <span id="fx-noise"></span></p>
+            <div class="feel-real fx-fr">
+              <div class="fr-card"><b>Feel</b><p id="fx-feel"></p></div>
+              <div class="fr-card real"><b>Real</b><p id="fx-real"></p></div>
+            </div>
+            <div class="fx-drills" id="fx-drills"></div>
+            <a class="fx-swing-link" id="fx-swing-link" href={withBase('/')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+              <span id="fx-swing-text">See it in the Swing view</span>
+              <svg class="fx-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </a>
+            <button type="button" class="fx-btn fx-btn-primary fx-cta" id="fx-add">Add to Today’s Range Card</button>
+            <div class="fx-today" id="fx-today" hidden>
+              <span id="fx-today-text"></span>
+              <a class="fx-link" id="fx-open-range" href={withBase('/range/')}>Open Range</a>
+            </div>
+          </article>
+
+          <div class="fx-flightnums" id="fx-flightnums" aria-label="Flight numbers"></div>
+
+          <div class="fx-result-actions">
+            <button type="button" class="fx-btn" id="fx-edit-clues">Change clues</button>
+            <button type="button" class="fx-btn" id="fx-other">Pick another miss</button>
+          </div>
+          <div class="fx-gloss-block">
+            <span class="fx-label">Words to know</span>
+            <div class="gloss" id="fx-result-gloss" role="group" aria-label="Words to know"></div>
+          </div>
+        </div>
+
+        <!-- Face / Path explorer -->
+        <details class="fx-explore" id="fx-explore">
+          <summary class="fx-explore-sum">
+            <span>Try face and swing direction</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          </summary>
+          <div class="fx-explore-body">
+            <label class="fx-slider">
+              <span class="fx-slider-top"><span>Clubface</span><b class="num" id="fx-face-val">0°</b></span>
+              <input type="range" id="fx-face" min="-12" max="12" step="0.5" value="0" />
+              <span class="fx-slider-ends"><span id="fx-face-lo">Closed · left</span><span id="fx-face-hi">Open · right</span></span>
+            </label>
+            <label class="fx-slider">
+              <span class="fx-slider-top"><span>Swing direction</span><b class="num" id="fx-path-val">0°</b></span>
+              <input type="range" id="fx-path" min="-12" max="12" step="0.5" value="0" />
+              <span class="fx-slider-ends"><span id="fx-path-lo">Out-to-in · left</span><span id="fx-path-hi">In-to-out · right</span></span>
+            </label>
+            <p class="fx-readout" id="fx-readout" aria-live="polite"></p>
+            <div class="fx-warn fx-warn-slim" id="fx-slider-warn" role="status" hidden>
+              <p class="fx-warn-title">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 20h18.4z" /><path d="M12 10v4.5" /><path d="M12 17.3v.2" /></svg>
+                <span id="fx-slider-warn-text"></span>
+              </p>
+            </div>
+            <button type="button" class="fx-btn fx-btn-quiet" id="fx-reset-sliders">Back to my miss</button>
+          </div>
+        </details>
+      </section>
+    </aside>
+
+    <!-- swap sheet (Today locker full) -->
+    <div class="fx-scrim" id="fx-scrim" hidden></div>
+    <div class="fx-swap" id="fx-swap" role="dialog" aria-modal="true" aria-labelledby="fx-swap-title" hidden>
+      <div class="fx-swap-head">
+        <h2 class="fx-h2" id="fx-swap-title">Today’s card already holds 2 feels</h2>
+        <button type="button" class="fx-icon" id="fx-swap-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <p class="fx-swap-new"><span class="fx-kicker">New feel</span><b id="fx-swap-new"></b></p>
+      <div class="fx-swap-list" id="fx-swap-list"></div>
+      <a class="fx-btn fx-btn-primary fx-swap-range" id="fx-swap-range" href={withBase('/range/')}>Open Range</a>
     </div>
+
+    <div class="fx-toast" id="fx-toast" role="status" aria-live="polite" hidden></div>
   </div>
+  <GlossaryPop />
 </App>
+<script>
+  import '../../scripts/fix';
+</script>

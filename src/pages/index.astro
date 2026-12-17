@@ -2,19 +2,21 @@
 import App from '../layouts/App.astro';
 import { SETUP_TERMS } from '../content/setup-terms';
 import { CLUB_ORDER, SETUPS } from '../content/setups';
+import { SECONDS_PRESETS, TEMPO_COPY } from '../lib/metronome';
 import { withBase } from '../lib/url';
 const modelUrl = withBase('/models/golfer.glb');
+const handsUrl = withBase('/models/hands.glb');
 const poster = withBase('/posters/iron7-face-rh.jpg');
 ---
 <App title="Beginner's Tee" tab="swing">
-  <div class="studio" id="studio" data-model={modelUrl} data-posters={withBase('/posters/')}>
+  <div class="studio" id="studio" data-mode="setup" data-model={modelUrl} data-hands={handsUrl} data-posters={withBase('/posters/')}>
     <section class="stage" id="stage" data-state="loading" aria-label="3D swing studio">
       <img class="stage-poster" id="poster" src={poster} alt="Sculpted 3D golfer at address with a 7-iron" width="652" height="900" />
       <canvas id="stage-canvas" aria-label="3D golfer. Drag to turn, pinch to zoom." tabindex="0"></canvas>
       <svg class="leaders" id="leaders" aria-hidden="true"></svg>
       <div class="labels" id="labels" aria-hidden="true"></div>
-      <figure class="inset" id="inset" hidden aria-label="Face-on view of the same setup">
-        <figcaption class="inset-cap num"><span>Face-on</span><span id="inset-cap"></span></figcaption>
+      <figure class="inset" id="inset" hidden aria-label="Front view of the same setup">
+        <figcaption class="inset-cap num"><span id="inset-cap">Front view</span></figcaption>
       </figure>
       <p class="stage-status" id="stage-status" role="status">Loading the studio…</p>
       <div class="hud-top" id="hud-top">
@@ -22,22 +24,53 @@ const poster = withBase('/posters/iron7-face-rh.jpg');
           <button class="icon-btn" id="reset" type="button" aria-label="Reset view" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4v4.5h4.5" /></svg>
           </button>
-          <span class="hand-badge" id="hand-badge" aria-hidden="true">RH</span>
+          <div class="seg modes" role="group" aria-label="Studio mode">
+            <button type="button" data-mode="setup" aria-pressed="true">Setup</button>
+            <button type="button" data-mode="grip" aria-pressed="false">Grip</button>
+            <button type="button" data-mode="swing" aria-pressed="false">Swing</button>
+            <button type="button" data-mode="compare" aria-pressed="false">Compare</button>
+          </div>
         </div>
-        <div class="seg" role="group" aria-label="Golfer handedness">
-          <button type="button" data-hand="rh" aria-pressed="true">Right-handed</button>
-          <button type="button" data-hand="lh" aria-pressed="false">Left-handed</button>
+        <div class="seg hand-seg" role="group" aria-label="Golfer handedness">
+          <button type="button" data-hand="rh" aria-pressed="true">RH</button>
+          <button type="button" data-hand="lh" aria-pressed="false">LH</button>
         </div>
       </div>
       <div class="coach" id="coach" hidden>
-        <span>Drag to turn the golfer · pick a club · switch views</span>
+        <span>Drag to turn · pick a club · try Swing or Compare</span>
         <button type="button" id="coach-ok">Got it</button>
       </div>
       <div class="hud-bottom" id="hud-bottom">
-        <div class="seg views" role="group" aria-label="Camera view">
+        <div class="swing-bar" id="swing-bar" hidden>
+          <div class="swing-row">
+            <button class="icon-btn play-btn" id="sw-play" type="button" aria-label="Play swing" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" /></svg>
+            </button>
+            <input class="scrubber" id="sw-scrub" type="range" min="0" max="300" step="1" value="0" aria-label="Swing phase scrubber" />
+            <div class="seg speed-seg" role="group" aria-label="Playback speed">
+              <button type="button" data-speed="0.25" aria-pressed="false">0.25×</button>
+              <button type="button" data-speed="0.5" aria-pressed="true">0.5×</button>
+              <button type="button" data-speed="1" aria-pressed="false">1×</button>
+            </div>
+          </div>
+          <div class="swing-row cp-row">
+            <div class="seg cp-seg" role="group" aria-label="Swing checkpoints">
+              <button type="button" data-cp="0" aria-pressed="true">Address</button>
+              <button type="button" data-cp="1" aria-pressed="false">Top</button>
+              <button type="button" data-cp="2" aria-pressed="false">Impact</button>
+              <button type="button" data-cp="3" aria-pressed="false">Finish</button>
+            </div>
+            <button class="aids-btn" id="sw-aids" type="button" aria-pressed="true">Plane</button>
+          </div>
+        </div>
+        <div class="seg views" id="view-seg" role="group" aria-label="Camera view">
           <button type="button" data-view="setup" aria-pressed="false">Overhead</button>
           <button type="button" data-view="face" aria-pressed="true">Front</button>
           <button type="button" data-view="dtl" aria-pressed="false">Behind</button>
+        </div>
+        <div class="seg wood-stage" id="wood-stage" role="group" aria-label="Wood or hybrid" hidden>
+          <button type="button" data-wood="5w" aria-pressed="true">5-wood</button>
+          <button type="button" data-wood="4h" aria-pressed="false">4-hybrid</button>
         </div>
         <div class="clubbar" role="group" aria-label="Club">
           {CLUB_ORDER.map((id) => (
@@ -48,11 +81,12 @@ const poster = withBase('/posters/iron7-face-rh.jpg');
         </div>
       </div>
     </section>
-    <aside class="sheet" id="sheet" aria-label="Setup details">
+
+    <aside class="sheet" id="sheet" aria-label="Setup and swing details">
       <div class="sheet-head">
         <div>
           <h1 class="sheet-title" id="club-title">7-Iron</h1>
-          <p class="sheet-sub num" id="club-sub">7-iron (cavity back) · 37 in</p>
+          <p class="sheet-sub num" id="club-sub"></p>
         </div>
         <div class="seg-light" id="wood-toggle" role="group" aria-label="Wood or hybrid" hidden>
           <button type="button" data-wood="5w" aria-pressed="true">5-wood</button>
@@ -63,13 +97,130 @@ const poster = withBase('/posters/iron7-face-rh.jpg');
         <div class="fr-card"><b>Feel</b><p id="feel">Trap the ball against the turf.</p></div>
         <div class="fr-card real"><b>Real</b><p id="real">One ball forward of center; hands 1–2 in ahead.</p></div>
       </div>
+      <div class="sw-panel" id="sw-panel" hidden>
+        <div class="telem-grid num" id="sw-telem" aria-label="Strike measurements">
+          <div class="telem"><span>Attack angle</span><b id="t-aoa">−3.5°</b></div>
+          <div class="telem"><span>Low point</span><b id="t-low">+3.5 in</b></div>
+          <div class="telem"><span>Shaft lean</span><b id="t-lean">6°</b></div>
+          <div class="telem"><span>Lead weight</span><b id="t-wt">52%</b></div>
+        </div>
+        <div class="tempo-card" aria-label="3 to 1 swing tempo">
+          <div class="tempo-head">
+            <b>Swing tempo</b>
+            <span class="num" id="sw-tempo-read">0.80 s back · 0.27 s down</span>
+          </div>
+          <p class="tempo-legend" id="sw-tempo-legend">{TEMPO_COPY.beatsLegend}</p>
+          <div class="seg-light tempo-presets" id="sw-tempo-presets" role="group" aria-label="Tempo preset">
+            {SECONDS_PRESETS.map((p) => (
+              <button type="button" data-tempo={p.id} aria-pressed={p.id === 'smooth' ? 'true' : 'false'}>{p.label}</button>
+            ))}
+          </div>
+        </div>
+        <div class="row">
+          <button class="cta" id="sw-save-feel" type="button">Save feel to Today</button>
+          <a class="cta cta-2" href={withBase('/drills/')}>Practice with metronome</a>
+        </div>
+      </div>
       <ul class="facts" id="facts" aria-live="polite"></ul>
       <div class="gloss" aria-label="Words to know">
         {SETUP_TERMS.map((t) => <button type="button" class="gloss-chip" data-term={t.id}>{t.term}</button>)}
       </div>
       <p class="sheet-note">Numbers come from our coach's setup table. Every line on the 3D stage is drawn from the same numbers, to scale.</p>
     </aside>
+
+
+    <section class="grip-view" id="grip-view" hidden aria-label="3D Anatomical Grip Studio">
+      <header class="cmp-head">
+        <div class="cmp-head-top">
+          <div class="seg-light cmp-modes" role="group" aria-label="Studio mode">
+            <button type="button" data-mode="setup" aria-pressed="false">Setup</button>
+            <button type="button" data-mode="grip" aria-pressed="true">Grip</button>
+            <button type="button" data-mode="swing" aria-pressed="false">Swing</button>
+            <button type="button" data-mode="compare" aria-pressed="false">Compare</button>
+          </div>
+          <div class="seg-light" role="group" aria-label="Golfer handedness">
+            <button type="button" data-hand="rh" aria-pressed="true">RH</button>
+            <button type="button" data-hand="lh" aria-pressed="false">LH</button>
+          </div>
+        </div>
+        <div class="grip-clubbar" role="group" aria-label="Club">
+          {CLUB_ORDER.map((id) => (
+            <button type="button" data-club={id} aria-pressed={id === 'iron7' ? 'true' : 'false'} aria-label={SETUPS[id].title}>
+              {SETUPS[id].short}
+            </button>
+          ))}
+        </div>
+      </header>
+      <div class="grip-host" id="grip-host"></div>
+    </section>
+
+    <section class="cmp-view" id="cmp-view" hidden aria-label="Driver versus 7-iron comparator">
+      <header class="cmp-head">
+        <div class="cmp-head-top">
+          <div class="seg-light cmp-modes" role="group" aria-label="Studio mode">
+            <button type="button" data-mode="setup" aria-pressed="false">Setup</button>
+            <button type="button" data-mode="grip" aria-pressed="false">Grip</button>
+            <button type="button" data-mode="swing" aria-pressed="false">Swing</button>
+            <button type="button" data-mode="compare" aria-pressed="true">Compare</button>
+          </div>
+          <div class="seg-light" role="group" aria-label="Comparator camera">
+            <button type="button" data-cmp-cam="zone" aria-pressed="true">Strike zone</button>
+            <button type="button" data-cmp-cam="full" aria-pressed="false">Full body</button>
+          </div>
+          <div class="seg-light" role="group" aria-label="Golfer handedness">
+            <button type="button" data-hand="rh" aria-pressed="true">RH</button>
+            <button type="button" data-hand="lh" aria-pressed="false">LH</button>
+          </div>
+        </div>
+        <h2 class="cmp-title">Driver sweeps up. Irons hit down.</h2>
+      </header>
+      <div class="cmp-grid">
+        <div class="cmp-pane" id="cmp-a">
+          <div class="cmp-pane-bar">
+            <label class="sr-only" for="cmp-club-a">First club</label>
+            <select class="cmp-select" id="cmp-club-a" aria-label="First club">
+              {CLUB_ORDER.map((id) => <option value={id} selected={id === 'driver'}>{SETUPS[id].title}</option>)}
+            </select>
+            <span class="cmp-feel" id="cmp-feel-a">Sweep up off the tee</span>
+          </div>
+          <div class="cmp-stage" id="cmp-stage-a">
+            <canvas id="cmp-canvas-a" aria-label="First club 3D swing"></canvas>
+            <svg class="leaders" id="cmp-leaders-a" aria-hidden="true"></svg>
+            <div class="labels" id="cmp-labels-a" aria-hidden="true"></div>
+          </div>
+          <div class="cmp-telem num" id="cmp-telem-a"></div>
+        </div>
+        <div class="cmp-pane" id="cmp-b">
+          <div class="cmp-pane-bar">
+            <label class="sr-only" for="cmp-club-b">Second club</label>
+            <select class="cmp-select" id="cmp-club-b" aria-label="Second club">
+              {CLUB_ORDER.map((id) => <option value={id} selected={id === 'iron7'}>{SETUPS[id].title}</option>)}
+            </select>
+            <span class="cmp-feel" id="cmp-feel-b">Hit ball first, then turf</span>
+          </div>
+          <div class="cmp-stage" id="cmp-stage-b">
+            <canvas id="cmp-canvas-b" aria-label="Second club 3D swing"></canvas>
+            <svg class="leaders" id="cmp-leaders-b" aria-hidden="true"></svg>
+            <div class="labels" id="cmp-labels-b" aria-hidden="true"></div>
+          </div>
+          <div class="cmp-telem num" id="cmp-telem-b"></div>
+        </div>
+      </div>
+      <div class="cmp-controls">
+        <button class="icon-btn cmp-play" id="cmp-play" type="button" aria-label="Play synchronized comparison" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" /></svg>
+        </button>
+        <input class="scrubber cmp-scrub" id="cmp-scrub" type="range" min="0" max="300" step="1" value="200" aria-label="Synchronized swing scrubber" />
+        <div class="seg-light cmp-cps" role="group" aria-label="Comparison checkpoints">
+          <button type="button" data-cmp-cp="0" aria-pressed="false">Address</button>
+          <button type="button" data-cmp-cp="1" aria-pressed="false">Top</button>
+          <button type="button" data-cmp-cp="2" aria-pressed="true">Impact</button>
+          <button type="button" data-cmp-cp="3" aria-pressed="false">Finish</button>
+        </div>
+      </div>
+    </section>
   </div>
+  <div class="sw-toast" id="sw-toast" role="status" aria-live="polite" hidden></div>
   <div class="gloss-pop" id="gloss-pop" role="dialog" aria-modal="false" aria-labelledby="gloss-term" hidden>
     <div><b id="gloss-term"></b><p id="gloss-def"></p></div>
     <button type="button" id="gloss-close" aria-label="Close">

@@ -21,5 +21,5 @@ export default defineConfig({
       return SITEMAP_ROUTES.includes(path.endsWith('/') ? path : path + '/');
     },
   })],
-  vite: { plugins: [tailwindcss()], build: { chunkSizeWarningLimit: 900 } },
+  vite: { plugins: [tailwindcss()], build: { chunkSizeWarningLimit: 900 }, cacheDir: process.env.BT_VITE_CACHE || undefined },
 });

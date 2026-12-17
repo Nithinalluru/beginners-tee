@@ -73,27 +73,27 @@ export const SETUPS: Record<ClubId, Setup> = {
     model: { name: 'Driver (460cc)', head: 'driver', lengthIn: 45.5, lieDeg: 58, loftDeg: 10.5, shaft: 'graphite' },
     stanceIn: 16, stanceWords: 'Widest stance: about shoulder width',
     ball: { from: 'leadHeel', in: 0, landmark: 'in line with your {lead} armpit' },
-    ballFromToesIn: 26,
+    ballFromToesIn: 28,
     weightLead: { range: [40, 40], demo: 40 },
     spineTiltDeg: { range: [8, 12], demo: 10 },
     shaftLeanDeg: { range: [0, 0], demo: 0 },
-    ...POSTURE, leadFlareDeg: 14, trailFlareDeg: 3, leadFootBackIn: 0, chokeDownIn: 0, clubHeelUpDeg: 0,
+    ...POSTURE, hipHingeDeg: 35, leadFlareDeg: 14, trailFlareDeg: 3, leadFootBackIn: 0, chokeDownIn: 0, clubHeelUpDeg: 0,
     surface: 'tee',
-    hands: 'Over the inside of your {lead} thigh, level with the ball',
+    hands: 'Over the inside of your {lead} thigh, level with the clubhead',
     extra: 'Tee it so half the ball sits above the clubhead',
     feel: 'Head way behind the ball.',
-    real: 'Head 2–4 in back; spine tilted 8–12°.',
+    real: 'Head behind stance center; spine tilted 8–12°.',
   },
   wood: {
     id: 'wood', short: 'Wood', title: 'Fairway wood / Hybrid',
     model: WOODS['5w'],
-    stanceIn: 15, stanceWords: 'About shoulder width',
+    stanceIn: 15, stanceWords: 'Shoulder width',
     ball: { from: 'leadHeel', in: -2.5 },
     ballFromToesIn: 24,
     weightLead: { range: [50, 50], demo: 50 },
     spineTiltDeg: { range: [6, 8], demo: 7 },
     shaftLeanDeg: { range: [0, 0], demo: 0 },
-    ...POSTURE, leadFlareDeg: 14, trailFlareDeg: 3, leadFootBackIn: 0, chokeDownIn: 0, clubHeelUpDeg: 0,
+    ...POSTURE, hipHingeDeg: 34, leadFlareDeg: 14, trailFlareDeg: 3, leadFootBackIn: 0, chokeDownIn: 0, clubHeelUpDeg: 0,
     surface: 'turf',
     hands: 'Over the zipper line of your {lead} thigh',
     extra: '5-wood sweeps it; hybrid brushes it like an iron',
@@ -103,7 +103,7 @@ export const SETUPS: Record<ClubId, Setup> = {
   iron7: {
     id: 'iron7', short: '7-Iron', title: '7-Iron',
     model: { name: '7-iron (cavity back)', head: 'iron', lengthIn: 37, lieDeg: 62.5, loftDeg: 31, shaft: 'steel' },
-    stanceIn: 14, stanceWords: 'About shoulder width',
+    stanceIn: 14, stanceWords: 'Just inside shoulder width',
     ball: { from: 'center', in: 1.68 },
     ballFromToesIn: 21,
     weightLead: { range: [50, 55], demo: 52 },
@@ -140,7 +140,7 @@ export const SETUPS: Record<ClubId, Setup> = {
     ballFromToesIn: 15,
     weightLead: { range: [60, 70], demo: 65 },
     spineTiltDeg: { range: [0, 2], demo: 1 },
-    shaftLeanDeg: { range: [6, 10], demo: 8 },
+    shaftLeanDeg: { range: [6, 10], demo: 10 },
     hipHingeDeg: 34, kneeFlexDeg: 20, leadFlareDeg: 14, trailFlareDeg: 3, leadFootBackIn: 2.5, chokeDownIn: 1.5, clubHeelUpDeg: 4,
     surface: 'turf',
     hands: 'At your {lead} thigh',
@@ -156,7 +156,7 @@ export const SETUPS: Record<ClubId, Setup> = {
     ballFromToesIn: 13,
     weightLead: { range: [50, 55], demo: 50 },
     spineTiltDeg: { range: [0, 0], demo: 0 },
-    shaftLeanDeg: { range: [0, 2], demo: 1 },
+    shaftLeanDeg: { range: [0, 2], demo: 0 },
     hipHingeDeg: 40, kneeFlexDeg: 18, leadFlareDeg: 8, trailFlareDeg: 3, leadFootBackIn: 0, chokeDownIn: 0, clubHeelUpDeg: 0,
     surface: 'green',
     hands: 'Under your shoulders; forearms in line with the shaft',
@@ -173,7 +173,7 @@ export function resolveSetup(id: ClubId, wood: WoodVariant = '5w'): Setup {
   const s = SETUPS[id];
   if (id !== 'wood') return s;
   if (wood === '5w') return s;
-  return { ...s, model: WOODS['4h'], shaftLeanDeg: { range: [0, 2], demo: 1.5 }, ball: { from: 'leadHeel', in: -3 }, ballFromToesIn: 23, feel: 'Hit it like a 7-iron.', real: 'Shallow brush; ball 2–3 in inside {lead} heel.' };
+  return { ...s, model: WOODS['4h'], shaftLeanDeg: { range: [0, 2], demo: 1.5 }, ball: { from: 'leadHeel', in: -3 }, ballFromToesIn: 25, feel: 'Hit it like a 7-iron.', real: 'Shallow brush; ball 2–3 in inside {lead} heel.' };
 }
 
 // ------------------------------------------------------------------ geometry helpers (shared by 3D + copy)
@@ -217,25 +217,25 @@ export function ballText(s: Setup, hand: Hand): string {
   let t: string;
   if (Math.abs(fromHeel) < 0.3) t = 'Off the inside of your ' + w.lead + ' heel';
   else if (s.ball.from === 'leadHeel') t = inches(fromHeel) + ' inside your ' + w.lead + ' heel';
-  else if (Math.abs(fromCenter) < 0.3) t = 'Dead center between your heels';
-  else if (Math.abs(Math.abs(fromCenter) - BALL_D_IN) < 0.2) t = 'One ball ' + (fromCenter > 0 ? 'forward of' : 'back of') + ' center';
-  else t = inches(fromCenter) + ' ' + (fromCenter > 0 ? 'forward of' : 'back of') + ' center';
+  else if (Math.abs(fromCenter) < 0.3) t = 'Middle of your stance, between your heels';
+  else if (Math.abs(Math.abs(fromCenter) - BALL_D_IN) < 0.2) t = 'One ball ' + (fromCenter > 0 ? 'forward of' : 'back of') + ' center (middle of stance)';
+  else t = inches(fromCenter) + ' ' + (fromCenter > 0 ? 'forward of' : 'back of') + ' center (middle of stance)';
   if (s.ball.landmark) t += ', ' + fill(s.ball.landmark, hand);
   return t;
 }
 
-export function setupFacts(s: Setup, hand: Hand, derived: { teeIn?: number; handsAheadIn?: number } = {}): SetupFact[] {
+export function setupFacts(s: Setup, hand: Hand, derived: { teeIn?: number; handsAheadIn?: number; handsAheadOfShaftIn?: number } = {}): SetupFact[] {
   const w = sideWords(hand);
   const wl = s.weightLead; const lead = wl.demo; const trail = 100 - lead;
   const facts: SetupFact[] = [
     { key: 'ball', label: 'Ball', value: ballText(s, hand), detail: inches(ballFromLeadHeelIn(s)) + (ballFromLeadHeelIn(s) < -0.3 ? ' from ' + w.lead + ' heel' : ' from ' + w.lead + ' heel line') },
     { key: 'stance', label: 'Stance', value: s.stanceWords, detail: 'Heels ' + inches(s.stanceIn) + ' apart (inside edges)' },
-    { key: 'distance', label: 'Distance', value: 'Ball ' + inches(s.ballFromToesIn) + ' from your toe line', detail: s.model.name + ', ' + s.model.lengthIn + ' in' + (s.chokeDownIn ? ', choked down ' + inches(s.chokeDownIn) : '') },
+    { key: 'distance', label: 'Distance', value: 'Ball ' + inches(s.ballFromToesIn) + ' from your toes', detail: s.model.lengthIn + ' in club' + (s.chokeDownIn ? ', grip held ' + inches(s.chokeDownIn) + ' lower' : '') },
     { key: 'weight', label: 'Weight', value: lead === 50 ? 'Even on both feet' : lead > 50 ? 'More on your ' + w.lead + ' foot' : 'More on your ' + w.trail + ' foot', detail: (wl.range[0] === wl.range[1] ? lead + ' | ' + trail : wl.range[0] + '–' + wl.range[1] + '% ' + w.lead) },
     { key: 'tilt', label: 'Spine', value: s.spineTiltDeg.demo >= 7 ? 'Tilt away from the target; head behind the ball' : s.spineTiltDeg.demo >= 3 ? 'Slight tilt away from the target' : 'Shoulders nearly level', detail: rangeTxt(s.spineTiltDeg, '°') + ' tilt' },
-    { key: 'lean', label: 'Shaft', value: s.shaftLeanDeg.demo === 0 ? 'Straight up: no lean' : s.shaftLeanDeg.demo >= 6 ? 'Leans clearly toward the target' : 'Leans slightly toward the target', detail: derived.handsAheadIn !== undefined && derived.handsAheadIn > 0.2 ? 'Hands ' + inches(derived.handsAheadIn) + ' ahead of the ball' : rangeTxt(s.shaftLeanDeg, '°') + ' lean' },
+    { key: 'lean', label: 'Shaft', value: s.id === 'putter' && s.shaftLeanDeg.demo === 0 ? 'Shaft straight up, hands over the ball' : s.shaftLeanDeg.demo === 0 ? 'Straight up: no lean' : s.shaftLeanDeg.demo >= 6 ? 'Leans clearly toward the target' : 'Leans slightly toward the target', detail: derived.handsAheadOfShaftIn !== undefined && derived.handsAheadOfShaftIn > 0.25 && s.shaftLeanDeg.demo !== 0 ? 'Hands ' + inches(derived.handsAheadOfShaftIn) + ' ahead of the clubhead' : rangeTxt(s.shaftLeanDeg, '°') + ' lean' },
     { key: 'hands', label: 'Hands', value: fill(s.hands, hand) },
-    { key: 'surface', label: s.surface === 'tee' ? 'Tee' : s.surface === 'green' ? 'Green' : 'Turf', value: fill(s.extra, hand), detail: s.surface === 'tee' && derived.teeIn !== undefined ? 'Ball bottom ' + inches(derived.teeIn) + ' above the ground' : undefined },
+    { key: 'surface', label: s.surface === 'tee' ? 'Tee' : s.surface === 'green' ? 'Eyes' : 'Turf', value: fill(s.extra, hand), detail: s.surface === 'tee' && derived.teeIn !== undefined ? 'Ball bottom ' + inches(derived.teeIn) + ' above the ground' : undefined },
   ];
   return facts;
 }
