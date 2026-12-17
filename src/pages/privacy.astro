@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+---
+<Base title="Privacy" description="Beginner's Tee privacy: no accounts, progress saved only in your browser, newsletter handled by beehiiv, privacy-friendly analytics." breadcrumbs={[{ name: 'Privacy', href: '/privacy/' }]}>
+  <PageHero eyebrow="Privacy" title="Privacy, plainly" />
+  <section class="container-bt">
+    <div class="prose prose-lg max-w-3xl prose-headings:font-display prose-headings:text-fairway-900 prose-a:text-fairway-700">
+      <h2>Your progress stays on your device</h2>
+      <p>Path progress, checklists, your practice-plan inputs and starter-bag settings are saved in your browser's local storage. They never leave your device and we can't see them. Clearing your browser data removes them.</p>
+      <h2>Newsletter</h2>
+      <p>If you subscribe, your email address is processed by our newsletter provider, beehiiv, under its own privacy policy. You can unsubscribe from any email in one click.</p>
+      <h2>Analytics</h2>
+      <p>We may use Cloudflare Web Analytics, which does not use cookies or track you across sites, and Google Search Console, which reports aggregate search data.</p>
+      <h2>Affiliate links</h2>
+      <p>If affiliate links are active, the retailer may set its own cookies when you click through. See our <a href="/disclosure/">disclosure</a>.</p>
+      <p><em>This is a starting template; review it before launch (and with your employer's outside-activity requirements in mind).</em></p>
+    </div>
+  </section>
+</Base>

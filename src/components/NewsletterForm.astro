@@ -1,0 +1,91 @@
+---
+/**
+ * Embed-ready newsletter signup.
+ * 1) If BEEHIIV.embedUrl is set (src/lib/site.ts or PUBLIC_BEEHIIV_EMBED_URL), renders beehiiv's official iframe embed.
+ * 2) Else if BEEHIIV.publicationUrl is set, the form sends the reader to your beehiiv subscribe page with the email prefilled.
+ * 3) Else (pre-launch) the form shows a friendly "launching soon" note and sends nothing anywhere.
+ */
+import { BEEHIIV, SITE } from '../lib/site';
+interface Props {
+  variant?: 'light' | 'dark' | 'compact';
+  heading?: string;
+  blurb?: string;
+  cta?: string;
+  source?: string;
+}
+const {
+  variant = 'light',
+  heading = 'One calm email a week. Always know what to do next.',
+  blurb = 'This week\'s step on the path, one drill with a success target, one first-round tip and a reader question. About a 4-minute read, every ' + SITE.newsletterDay + '.',
+  cta = 'Get the free weekly plan',
+  source = 'site',
+} = Astro.props;
+const dark = variant === 'dark';
+const compact = variant === 'compact';
+const subscribeUrl = BEEHIIV.publicationUrl ? BEEHIIV.publicationUrl.replace(/\/$/, '') + '/subscribe' : '';
+---
+<section
+  class:list={[
+    'relative overflow-hidden rounded-3xl',
+    dark ? 'bg-fairway-800 text-cream' : compact ? 'card p-5 sm:p-6' : 'card-parchment',
+    !compact && 'p-6 sm:p-10',
+  ]}
+  data-newsletter
+  data-source={source}
+>
+  {!compact && <div aria-hidden="true" class:list={['absolute -right-16 -top-16 h-56 w-56 rounded-full', dark ? 'bg-fairway-700' : 'bg-sand/60']} />}
+  <div class="relative">
+    <p class:list={['eyebrow', dark && '!text-flag']}>{SITE.newsletterName}</p>
+    <h2 class:list={['mt-2 font-display font-semibold', compact ? 'text-xl' : 'text-2xl sm:text-3xl', dark && '!text-cream']}>{heading}</h2>
+    <p class:list={['mt-3 max-w-xl text-sm leading-relaxed', dark ? 'text-fairway-100' : 'text-ink-soft']}>{blurb}</p>
+    {BEEHIIV.embedUrl ? (
+      <iframe
+        src={BEEHIIV.embedUrl}
+        data-test-id="beehiiv-embed"
+        title={'Subscribe to ' + SITE.newsletterName}
+        class="mt-5 w-full rounded-2xl"
+        height="200"
+        loading="lazy"
+        style="background: transparent; border: 0; overflow: hidden;"
+      />
+    ) : (
+      <form class="mt-5 flex flex-col gap-3 sm:flex-row" data-newsletter-form data-subscribe-url={subscribeUrl} novalidate>
+        <label class="sr-only" for={'email-' + source}>Email address</label>
+        <input
+          id={'email-' + source}
+          type="email"
+          name="email"
+          required
+          autocomplete="email"
+          placeholder="you@example.com"
+          class="min-h-12 w-full flex-1 rounded-full border border-fairway-900/15 bg-white px-5 text-base text-ink placeholder:text-ink-soft/60 focus:border-fairway-700 focus:outline-none"
+        />
+        <button type="submit" class:list={[dark ? 'btn-flag' : 'btn-primary', 'min-h-12 whitespace-nowrap']}>{cta}</button>
+      </form>
+    )}
+    <p class="mt-3 text-xs opacity-75" data-newsletter-msg role="status" aria-live="polite">Free. Unsubscribe in one click. No spam, no swing-gadget ads.</p>
+  </div>
+</section>
+<script>
+  document.querySelectorAll<HTMLFormElement>('[data-newsletter-form]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = form.querySelector<HTMLInputElement>('input[type=email]');
+      const msg = form.parentElement?.querySelector<HTMLElement>('[data-newsletter-msg]');
+      const email = input?.value.trim() ?? '';
+      if (!input || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        if (msg) msg.textContent = 'Please enter a valid email address.';
+        input?.focus();
+        return;
+      }
+      const url = form.dataset.subscribeUrl;
+      if (url) {
+        window.open(url + '?email=' + encodeURIComponent(email), '_blank', 'noopener');
+        if (msg) msg.textContent = 'Almost there: confirm your subscription in the new tab.';
+      } else {
+        if (msg) msg.textContent = 'Thanks! The newsletter launches soon. Nothing was sent or stored yet.';
+      }
+      form.reset();
+    });
+  });
+</script>

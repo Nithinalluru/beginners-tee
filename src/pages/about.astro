@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import ToolGrid from '../components/ToolGrid.astro';
+---
+<Base title="About" description="Why Beginner's Tee exists: a free, calm, ordered way for adults to go from their first grip to their first 9 holes." breadcrumbs={[{ name: 'About', href: '/about/' }]}>
+  <PageHero eyebrow="About" title="Built by a beginner, for beginners." lede="Beginner's Tee started with a simple observation: there's plenty of golf advice online, but almost none of it is in order, and very little of it deals with the thing that actually makes beginners quit: feeling out of place." />
+  <section class="container-bt">
+    <div class="prose prose-lg max-w-3xl prose-headings:font-display prose-headings:text-fairway-900 prose-a:text-fairway-700 prose-a:decoration-flag prose-a:underline-offset-4">
+      <h2>What we believe</h2>
+      <ul>
+        <li><strong>Order beats volume.</strong> A beginner needs the next step, not fifty articles.</li>
+        <li><strong>Comfort is a skill.</strong> Etiquette, pace and what to say on the 1st tee deserve the same care as the swing.</li>
+        <li><strong>One fix at a time.</strong> Conflicting tips are the enemy of progress.</li>
+        <li><strong>Buy less, borrow first.</strong> You don't need expensive gear to start.</li>
+        <li><strong>Get a lesson.</strong> Nothing here replaces a qualified coach checking your fundamentals in person. We'll always say so.</li>
+      </ul>
+      <h2>How the content is made</h2>
+      <p>Topics come from real beginner questions on r/golf and from golf participation research such as the National Golf Foundation's studies of adult beginners. Instruction follows widely taught fundamentals. Every page is reviewed before it's published, and we update pages when readers point out something unclear.</p>
+      <h2>Free, and staying that way</h2>
+      <p>The path and tools are free and need no account. Your progress is saved only in your own browser. The site may later earn money from clearly disclosed affiliate links and newsletter sponsors; see our <a href="/disclosure/">disclosure</a> and <a href="/privacy/">privacy</a> pages.</p>
+    </div>
+  </section>
+  <ToolGrid heading="Start with a tool" />
+</Base>

@@ -1,0 +1,37 @@
+---
+import Logo from './Logo.astro';
+import { SITE, TOOLS } from '../lib/site';
+const year = new Date().getFullYear();
+---
+<footer class="mt-24 bg-fairway-900 text-fairway-100">
+  <div class="container-bt grid gap-10 py-14 md:grid-cols-4">
+    <div class="md:col-span-2">
+      <Logo light />
+      <p class="mt-4 max-w-sm text-sm leading-relaxed text-fairway-200">{SITE.description}</p>
+      <p class="mt-4 text-xs text-fairway-200/70">Free to use. No account needed: your progress stays in your browser.</p>
+    </div>
+    <div>
+      <h2 class="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-flag">Tools</h2>
+      <ul class="mt-4 space-y-2 text-sm">
+        {TOOLS.map((t) => <li><a href={t.href} class="hover:text-flag">{t.title}</a></li>)}
+      </ul>
+    </div>
+    <div>
+      <h2 class="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-flag">Learn</h2>
+      <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/guides/" class="hover:text-flag">Beginner guides</a></li>
+        <li><a href="/drills/" class="hover:text-flag">Drill library</a></li>
+        <li><a href="/newsletter/" class="hover:text-flag">Newsletter + 30-day challenge</a></li>
+        <li><a href="/about/" class="hover:text-flag">About</a></li>
+        <li><a href="/disclosure/" class="hover:text-flag">Affiliate disclosure</a></li>
+        <li><a href="/privacy/" class="hover:text-flag">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="border-t border-white/10">
+    <div class="container-bt flex flex-col gap-2 py-6 text-xs text-fairway-200/70 sm:flex-row sm:justify-between">
+      <p>&copy; {year} {SITE.name}. Golf instruction here is general guidance; a qualified coach can check your fundamentals in person.</p>
+      <p>Be bad quickly. Have fun anyway.</p>
+    </div>
+  </div>
+</footer>

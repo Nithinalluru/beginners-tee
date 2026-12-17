@@ -1,0 +1,20 @@
+---
+/**
+ * Placeholder affiliate slot. Fill AFFILIATES in src/data/affiliates.ts with your approved
+ * program links; until then this renders a clearly marked, non-clickable placeholder.
+ */
+import { AFFILIATES, type AffiliateKey } from '../data/affiliates';
+interface Props { slot: AffiliateKey; label?: string }
+const { slot, label } = Astro.props;
+const a = AFFILIATES[slot];
+const live = Boolean(a && a.url);
+---
+{live ? (
+  <a href={a.url} rel="sponsored nofollow noopener" target="_blank" class="btn-ghost !py-2 text-xs" data-affiliate-slot={slot}>
+    {label ?? a.label} <span aria-hidden="true">&nearr;</span>
+  </a>
+) : (
+  <span class="inline-flex items-center gap-2 rounded-full border border-dashed border-gold/60 bg-flag/10 px-3 py-1.5 text-xs font-medium text-gold" data-affiliate-slot={slot} title={'Affiliate placeholder: set AFFILIATES.' + slot + '.url in src/data/affiliates.ts'}>
+    <span aria-hidden="true">&#9679;</span> Affiliate slot: {a?.label ?? slot}
+  </span>
+)}

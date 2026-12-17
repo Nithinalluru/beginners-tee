@@ -1,0 +1,12 @@
+---
+interface Props { light?: boolean }
+const { light = false } = Astro.props;
+---
+<span class="flex items-center gap-2.5">
+  <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
+    <rect width="64" height="64" rx="16" fill={light ? '#faf6ec' : '#0f3d2e'} />
+    <path d="M24 49V13l19 7.5L24 28" fill="#f2c94c" stroke="#f2c94c" stroke-width="2" stroke-linejoin="round" />
+    <ellipse cx="32" cy="51" rx="15" ry="3.6" fill={light ? '#0f3d2e' : '#faf6ec'} opacity=".85" />
+  </svg>
+  <span class:list={['font-display text-xl font-semibold leading-none tracking-tight', light ? 'text-cream' : 'text-fairway-900']}>Beginner's <span class="italic text-gold">Tee</span></span>
+</span>

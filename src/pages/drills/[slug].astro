@@ -1,0 +1,105 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import NewsletterForm from '../../components/NewsletterForm.astro';
+import ToolGrid from '../../components/ToolGrid.astro';
+import { PATH } from '../../data/path';
+import { MISSES } from '../../data/misses';
+
+export const getStaticPaths = (async () => {
+  const drills = await getCollection('drills');
+  return drills.map((drill) => ({ params: { slug: drill.id }, props: { drill } }));
+}) satisfies GetStaticPaths;
+
+interface Props { drill: CollectionEntry<'drills'> }
+const { drill } = Astro.props;
+const { Content } = await render(drill);
+const d = drill.data;
+const step = PATH.find((s) => s.n === d.pathStep);
+const fixes = MISSES.filter((m) => d.fixes.includes(m.id));
+const others = (await getCollection('drills')).filter((x) => x.id !== drill.id && (x.data.skill === d.skill || x.data.pathStep === d.pathStep)).slice(0, 3);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: d.title,
+  description: d.description,
+  totalTime: 'PT' + d.minutes + 'M',
+  tool: d.equipment.map((e) => ({ '@type': 'HowToTool', name: e })),
+  step: d.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, text: s })),
+};
+---
+<Base
+  title={d.title + ' | Golf Drill for Beginners'}
+  description={d.description}
+  type="article"
+  breadcrumbs={[{ name: 'Drills', href: '/drills/' }, { name: d.title.split('(')[0].trim(), href: '/drills/' + drill.id + '/' }]}
+  jsonLd={jsonLd}
+>
+  <article class="container-bt pt-8">
+    <header class="max-w-3xl">
+      <p class="eyebrow">{d.skill} drill · {d.level}</p>
+      <h1 class="mt-3 text-4xl font-semibold leading-[1.08] sm:text-5xl">{d.title}</h1>
+      <p class="mt-5 text-lg leading-relaxed text-ink-soft">{d.description}</p>
+    </header>
+    <dl class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="card p-4"><dt class="text-xs font-semibold uppercase tracking-[0.14em] text-gold">Time</dt><dd class="mt-1 font-display text-xl font-semibold text-fairway-900">{d.minutes} min</dd></div>
+      <div class="card p-4"><dt class="text-xs font-semibold uppercase tracking-[0.14em] text-gold">Reps</dt><dd class="mt-1 font-semibold text-fairway-900">{d.reps}</dd></div>
+      <div class="card p-4 col-span-2"><dt class="text-xs font-semibold uppercase tracking-[0.14em] text-gold">Success target</dt><dd class="mt-1 font-semibold text-fairway-900">{d.successTarget}</dd></div>
+    </dl>
+    <div class="mt-10 grid gap-10 lg:grid-cols-[1fr_300px]">
+      <div class="min-w-0">
+        <section class="rounded-3xl bg-fairway-800 p-6 text-cream sm:p-8">
+          <h2 class="text-2xl font-semibold !text-cream">How to do it</h2>
+          <ol class="mt-5 space-y-4">
+            {d.steps.map((s, i) => (
+              <li class="flex gap-4"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-flag font-display font-semibold text-fairway-950">{i + 1}</span><span class="pt-1 leading-relaxed text-fairway-50">{s}</span></li>
+            ))}
+          </ol>
+        </section>
+        <div class="prose prose-lg mt-10 max-w-none prose-headings:font-display prose-headings:font-semibold prose-headings:text-fairway-900 prose-a:font-medium prose-a:text-fairway-700 prose-a:decoration-flag prose-a:decoration-2 prose-a:underline-offset-4 prose-strong:text-fairway-900 prose-li:marker:text-gold">
+          <Content />
+        </div>
+      </div>
+      <aside class="space-y-5 lg:sticky lg:top-24 lg:self-start">
+        <div class="card p-5">
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">Where</p>
+          <ul class="mt-2 flex flex-wrap gap-2">{d.where.map((w) => <li class="chip">{w}</li>)}</ul>
+          <p class="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-gold">You need</p>
+          <ul class="mt-2 space-y-1 text-sm text-ink-soft">{d.equipment.map((e) => <li>{e}</li>)}</ul>
+        </div>
+        {step && (
+          <a href={'/path/' + step.slug + '/'} class="card block p-5 transition hover:border-fairway-700/30">
+            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">On the path</p>
+            <p class="mt-2 font-display text-lg font-semibold text-fairway-900">Step {step.n}: {step.title}</p>
+          </a>
+        )}
+        {fixes.length > 0 && (
+          <div class="card-parchment p-5">
+            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">Fixes</p>
+            <ul class="mt-2 space-y-1">{fixes.map((m) => <li><a href={'/fix-my-miss/#' + m.id} class="font-semibold text-fairway-700 underline decoration-flag decoration-2 underline-offset-4">{m.name}</a></li>)}</ul>
+          </div>
+        )}
+        <a href="/practice-plan/" class="block rounded-3xl bg-fairway-800 p-5 text-cream transition hover:bg-fairway-700">
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-flag">Free tool</p>
+          <p class="mt-2 font-display text-lg font-semibold">Put this drill into a 4-week plan &rarr;</p>
+        </a>
+      </aside>
+    </div>
+    {others.length > 0 && (
+      <section class="mt-16">
+        <h2 class="text-2xl font-semibold">More drills like this</h2>
+        <div class="mt-5 grid gap-4 md:grid-cols-3">
+          {others.map((o) => (
+            <a href={'/drills/' + o.id + '/'} class="card group p-5 transition hover:-translate-y-0.5">
+              <span class="chip">{o.data.skill} · {o.data.minutes} min</span>
+              <span class="mt-3 block font-display text-lg font-semibold text-fairway-900 group-hover:text-fairway-700">{o.data.title}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+    <div class="mt-16"><NewsletterForm source={'drill-' + drill.id} heading="One drill a week, with a success target" /></div>
+  </article>
+  <ToolGrid />
+</Base>

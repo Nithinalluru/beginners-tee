@@ -1,0 +1,121 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import CheckItem from '../../components/CheckItem.astro';
+import ProgressBar from '../../components/ProgressBar.astro';
+import NewsletterForm from '../../components/NewsletterForm.astro';
+import { PATH, type PathStep } from '../../data/path';
+
+export const getStaticPaths = (() => PATH.map((step) => ({ params: { step: step.slug }, props: { step } }))) satisfies GetStaticPaths;
+
+interface Props { step: PathStep }
+const { step } = Astro.props;
+const prev = PATH.find((s) => s.n === step.n - 1);
+const next = PATH.find((s) => s.n === step.n + 1);
+const allDrills = await getCollection('drills');
+const allGuides = await getCollection('guides');
+const drills = step.drills.map((id) => allDrills.find((d) => d.id === id)).filter((d) => d !== undefined);
+const guides = step.guides.map((id) => allGuides.find((g) => g.id === id)).filter((g) => g !== undefined);
+const ids = step.tasks.map((t) => t.id);
+const title = 'Step ' + step.n + ': ' + step.title;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: title + ' (beginner golf)',
+  description: step.why,
+  totalTime: undefined,
+  step: step.tasks.map((t, i) => ({ '@type': 'HowToStep', position: i + 1, name: t.text, text: t.detail ?? t.text })),
+};
+---
+<Base
+  title={title + ' | Beginner Golf Path'}
+  description={step.why.slice(0, 155)}
+  breadcrumbs={[{ name: 'The Path', href: '/path/' }, { name: 'Step ' + step.n, href: '/path/' + step.slug + '/' }]}
+  jsonLd={jsonLd}
+  type="article"
+>
+  <article class="container-bt pt-8">
+    <div class="grid gap-10 lg:grid-cols-[1fr_320px]">
+      <div>
+        <p class="eyebrow">Step {step.n} of {PATH.length} · {step.minutes}</p>
+        <h1 class="mt-3 text-4xl font-semibold leading-tight sm:text-5xl">{step.title}</h1>
+        <p class="mt-5 text-lg leading-relaxed text-ink-soft">{step.why}</p>
+        {step.milestone && <p class="mt-4 chip !bg-flag/25 !text-fairway-900">Completing this step unlocks the "{step.milestone}" milestone</p>}
+
+        <div class="mt-10 space-y-6">
+          {step.lessons.map((l, i) => (
+            <section class="card p-6">
+              <p class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">Lesson {step.n}.{i + 1}</p>
+              <h2 class="mt-1 text-2xl font-semibold">{l.heading}</h2>
+              <p class="mt-3 text-[17px] leading-relaxed text-ink">{l.body}</p>
+            </section>
+          ))}
+        </div>
+
+        <section class="mt-10">
+          <h2 class="text-2xl font-semibold">Your tasks for this step</h2>
+          <ul class="mt-4 -mx-3">
+            {step.tasks.map((t) => <CheckItem listKey="path" id={t.id} text={t.text} detail={t.detail} size="lg" />)}
+          </ul>
+          <div class="mt-4 rounded-2xl border border-fairway-600/30 bg-fairway-50 p-5">
+            <p class="font-display text-lg font-semibold text-fairway-900">Checkpoint: move on when&hellip;</p>
+            <p class="mt-1 text-ink-soft">{step.checkpoint}</p>
+          </div>
+        </section>
+
+        {drills.length > 0 && (
+          <section class="mt-10">
+            <h2 class="text-2xl font-semibold">Drills for this step</h2>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              {drills.map((d) => (
+                <a href={'/drills/' + d.id + '/'} class="card group p-5 transition hover:-translate-y-0.5">
+                  <span class="chip">{d.data.skill} · {d.data.minutes} min</span>
+                  <span class="mt-3 block font-display text-lg font-semibold text-fairway-900 group-hover:text-fairway-700">{d.data.title}</span>
+                  <span class="mt-1 block text-sm text-ink-soft">Target: {d.data.successTarget}</span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {guides.length > 0 && (
+          <section class="mt-10">
+            <h2 class="text-2xl font-semibold">Read next</h2>
+            <ul class="mt-3 space-y-2">
+              {guides.map((g) => (
+                <li><a href={'/guides/' + g.id + '/'} class="font-medium text-fairway-700 underline decoration-flag decoration-2 underline-offset-4 hover:text-fairway-900">{g.data.title}</a></li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <nav class="mt-12 grid gap-3 sm:grid-cols-2" aria-label="Path steps">
+          {prev ? <a href={'/path/' + prev.slug + '/'} class="btn-ghost justify-start !rounded-2xl !py-4">&larr; Step {prev.n}: {prev.title}</a> : <a href="/path/" class="btn-ghost justify-start !rounded-2xl !py-4">&larr; Path overview</a>}
+          {next ? <a href={'/path/' + next.slug + '/'} class="btn-primary justify-end !rounded-2xl !py-4">Step {next.n}: {next.title} &rarr;</a> : <a href="/path/#ready" class="btn-primary justify-end !rounded-2xl !py-4">First 9 Holes Ready check &rarr;</a>}
+        </nav>
+      </div>
+
+      <aside class="space-y-6 lg:sticky lg:top-24 lg:self-start">
+        <div class="card p-5">
+          <ProgressBar listKey="path" ids={ids} label={'Step ' + step.n + ' progress'} />
+          <ol class="mt-5 space-y-1">
+            {PATH.map((s) => (
+              <li>
+                <a href={'/path/' + s.slug + '/'} data-progress-key="path" data-progress-ids={s.tasks.map((t) => t.id).join(',')} class:list={['group/s flex items-center gap-3 rounded-xl px-2 py-1.5 text-sm transition hover:bg-fairway-50', s.n === step.n && 'bg-fairway-100 font-semibold']} aria-current={s.n === step.n ? 'step' : undefined}>
+                  <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-fairway-700/30 text-xs group-data-[complete]/s:border-fairway-700 group-data-[complete]/s:bg-fairway-700 group-data-[complete]/s:text-cream">{s.n}</span>
+                  <span class="text-ink">{s.title}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <NewsletterForm variant="compact" heading="Get the next step by email" blurb="One path step, one drill and one first-round tip every week." source={'path-' + step.slug} cta="Subscribe" />
+      </aside>
+    </div>
+  </article>
+</Base>
+<script>
+  import { initChecklists } from '../../scripts/checklists';
+  initChecklists();
+</script>

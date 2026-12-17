@@ -1,0 +1,46 @@
+---
+import { NAV, SITE } from '../lib/site';
+import Logo from './Logo.astro';
+const path = Astro.url.pathname;
+const isActive = (href: string) => path === href || path.startsWith(href);
+---
+<header class="sticky top-0 z-40 border-b border-fairway-900/10 bg-cream/85 backdrop-blur-md">
+  <div class="container-bt flex h-16 items-center justify-between gap-4">
+    <a href="/" class="flex items-center gap-2.5" aria-label={SITE.name + ' home'}>
+      <Logo />
+    </a>
+    <nav aria-label="Main" class="hidden lg:block">
+      <ul class="flex items-center gap-1">
+        {NAV.map((n) => (
+          <li>
+            <a href={n.href} class:list={['rounded-full px-3 py-2 text-sm font-medium transition', isActive(n.href) ? 'bg-fairway-100 text-fairway-900' : 'text-ink-soft hover:text-fairway-800']} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <div class="flex items-center gap-2">
+      <a href="/newsletter/" class="btn-flag hidden !py-2 sm:inline-flex">Join the Weekly</a>
+      <button type="button" class="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-fairway-900/15 bg-white/70" aria-expanded="false" aria-controls="mobile-nav" data-nav-toggle>
+        <span class="sr-only">Open menu</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+      </button>
+    </div>
+  </div>
+  <nav id="mobile-nav" aria-label="Mobile" class="hidden border-t border-fairway-900/10 bg-cream lg:hidden" data-nav-panel>
+    <ul class="container-bt grid grid-cols-2 gap-2 py-4">
+      {NAV.map((n) => (
+        <li><a href={n.href} class="block rounded-2xl bg-white/70 px-4 py-3 text-sm font-semibold text-fairway-900">{n.label}</a></li>
+      ))}
+      <li class="col-span-2"><a href="/newsletter/" class="btn-flag w-full">Join the Weekly (free)</a></li>
+    </ul>
+  </nav>
+</header>
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('[data-nav-toggle]');
+  const panel = document.querySelector<HTMLElement>('[data-nav-panel]');
+  btn?.addEventListener('click', () => {
+    const open = btn.getAttribute('aria-expanded') === 'true';
+    btn.setAttribute('aria-expanded', String(!open));
+    panel?.classList.toggle('hidden', open);
+  });
+</script>

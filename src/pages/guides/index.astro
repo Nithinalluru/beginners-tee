@@ -1,0 +1,50 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import NewsletterForm from '../../components/NewsletterForm.astro';
+const guides = (await getCollection('guides')).sort((a, b) => (a.data.pathStep ?? 9) - (b.data.pathStep ?? 9) || a.data.title.localeCompare(b.data.title));
+const categories = [...new Set(guides.map((g) => g.data.category))];
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: "Beginner golf guides | Beginner's Tee",
+  hasPart: guides.map((g) => ({ '@type': 'Article', headline: g.data.title, url: '/guides/' + g.id + '/' })),
+};
+---
+<Base
+  title="Beginner Golf Guides: Etiquette, Tee Times, Gear, Nerves and Your First Round"
+  description="Plain-English golf guides for adult beginners: how to start, etiquette, tee times, pace of play, rules, clubs, lessons and your first 9 holes."
+  breadcrumbs={[{ name: 'Guides', href: '/guides/' }]}
+  jsonLd={jsonLd}
+>
+  <PageHero eyebrow="Guides" title="Answers to the questions beginners <em class='font-display italic text-gold'>actually</em> ask." lede="Every guide here started from a real beginner question on r/golf or in golf research. Each one links to the next step on the path and a tool that helps you act on it." />
+  <section class="container-bt">
+    <div class="flex flex-wrap gap-2 no-print" role="group" aria-label="Filter by category">
+      <button type="button" class="option-pill !py-2" aria-pressed="true" data-filter="all">All</button>
+      {categories.map((c) => <button type="button" class="option-pill !py-2" aria-pressed="false" data-filter={c}>{c}</button>)}
+    </div>
+    <ul class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {guides.map((g) => (
+        <li data-cat={g.data.category}>
+          <a href={'/guides/' + g.id + '/'} class="card group flex h-full flex-col p-6 transition hover:-translate-y-0.5 hover:border-fairway-700/30">
+            <span class="flex items-center gap-2"><span class="chip">{g.data.category}</span>{g.data.pathStep && <span class="text-xs font-medium text-ink-soft">Path step {g.data.pathStep}</span>}</span>
+            <span class="mt-4 font-display text-xl font-semibold leading-snug text-fairway-900 group-hover:text-fairway-700">{g.data.title}</span>
+            <span class="mt-2 text-sm leading-relaxed text-ink-soft">{g.data.description}</span>
+            <span class="mt-auto pt-5 text-sm font-semibold text-fairway-700">{g.data.readingMinutes} min read &rarr;</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+  <section class="container-bt mt-16"><NewsletterForm source="guides" /></section>
+</Base>
+<script>
+  const btns = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+  const items = [...document.querySelectorAll<HTMLElement>('[data-cat]')];
+  btns.forEach((b) => b.addEventListener('click', () => {
+    const f = b.dataset.filter;
+    btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    items.forEach((i) => i.classList.toggle('hidden', f !== 'all' && i.dataset.cat !== f));
+  }));
+</script>

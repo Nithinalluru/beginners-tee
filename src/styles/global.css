@@ -1,0 +1,69 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/inter';
+
+@theme {
+  --font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-fairway-950: #061f17;
+  --color-fairway-900: #0a2e22;
+  --color-fairway-800: #0f3d2e;
+  --color-fairway-700: #12553f;
+  --color-fairway-600: #1a6b50;
+  --color-fairway-500: #2f8466;
+  --color-fairway-200: #c5dccf;
+  --color-fairway-100: #e3eee6;
+  --color-fairway-50: #f1f7f3;
+
+  --color-cream: #faf6ec;
+  --color-parchment: #f2ead6;
+  --color-sand: #e6d8b8;
+  --color-sand-dark: #cdb98b;
+  --color-ink: #1b211e;
+  --color-ink-soft: #4a524d;
+  --color-flag: #f2c94c;
+  --color-gold: #b8901f;
+  --color-azalea: #c8416e;
+  --color-clay: #b5532f;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-cream text-ink font-sans antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  h1, h2, h3, h4 { @apply font-display text-fairway-900; font-optical-sizing: auto; letter-spacing: -0.01em; }
+  ::selection { background: var(--color-flag); color: var(--color-ink); }
+  :focus-visible { outline: 3px solid var(--color-flag); outline-offset: 2px; border-radius: 4px; }
+  input[type='checkbox'] { accent-color: var(--color-fairway-700); }
+  input[type='range'] { accent-color: var(--color-fairway-700); }
+}
+
+@utility container-bt { margin-inline: auto; width: 100%; max-width: 72rem; padding-inline: 1.25rem; @variant sm { padding-inline: 2rem; } }
+@utility eyebrow { @apply text-xs font-semibold uppercase tracking-[0.18em] text-gold; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer; }
+@utility btn-primary { @apply btn bg-fairway-800 text-cream shadow-sm hover:bg-fairway-700; }
+@utility btn-flag { @apply btn bg-flag text-fairway-950 shadow-sm hover:brightness-95; }
+@utility btn-ghost { @apply btn border border-fairway-800/20 bg-white/60 text-fairway-900 hover:border-fairway-800/40 hover:bg-white; }
+@utility card { @apply rounded-3xl border border-fairway-900/10 bg-white/70 shadow-[0_1px_0_rgba(10,46,34,0.04),0_8px_30px_-12px_rgba(10,46,34,0.18)]; }
+@utility card-parchment { @apply rounded-3xl border border-sand-dark/40 bg-parchment; }
+@utility chip { @apply inline-flex items-center gap-1 rounded-full bg-fairway-100 px-3 py-1 text-xs font-medium text-fairway-800; }
+@utility grain { background-image: radial-gradient(rgba(10,46,34,0.05) 1px, transparent 1px); background-size: 18px 18px; }
+
+@layer components {
+  .option-pill { @apply block cursor-pointer rounded-2xl border border-fairway-900/15 bg-white/70 px-4 py-3 text-left text-sm font-medium text-ink transition hover:border-fairway-700/50; }
+  .option-pill:has(input:checked), .option-pill[aria-pressed='true'] { @apply border-fairway-700 bg-fairway-800 text-cream shadow; }
+  .option-pill:has(input:focus-visible) { outline: 3px solid var(--color-flag); outline-offset: 2px; }
+  .option-pill input { @apply sr-only; }
+}
+
+@media print {
+  header, footer, .no-print, nav[aria-label='Breadcrumb'] { display: none !important; }
+  body { background: #fff !important; }
+  .print-only { display: block !important; }
+  .card, .card-parchment { box-shadow: none !important; border-color: #ccc !important; break-inside: avoid; }
+}
+.print-only { display: none; }
