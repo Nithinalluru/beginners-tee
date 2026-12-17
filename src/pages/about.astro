@@ -1,4 +1,32 @@
 ---
-import Redirect from '../layouts/Redirect.astro';
+import App from '../layouts/App.astro';
+import { withBase } from '../lib/url';
 ---
-<Redirect to="/" />
+<App title="About" tab="about" description="What Beginner's Tee is, how it handles your data, and the open licenses behind its 3D studio.">
+  <div class="page">
+    <h1>About Beginner's Tee</h1>
+    <p class="lede">A visual golf studio for beginners. See the setup, grip and swing in sculpted 3D, club by club.</p>
+    <section class="panel" id="privacy" aria-labelledby="privacy-h">
+      <h2 id="privacy-h">Privacy</h2>
+      <p>Everything stays in your browser. No accounts, no tracking, no email capture.</p>
+      <p>Your club, handedness and saved feels are kept in this device's local storage only.</p>
+    </section>
+    <section class="panel" id="disclosure" aria-labelledby="disclosure-h">
+      <h2 id="disclosure-h">No affiliate links</h2>
+      <p>Store links are plain links. We earn nothing when you click or buy.</p>
+    </section>
+    <section class="panel" id="credits" aria-labelledby="credits-h">
+      <h2 id="credits-h">Credits and licenses</h2>
+      <table class="credits">
+        <thead><tr><th>Asset</th><th>Source</th><th>License</th></tr></thead>
+        <tbody>
+          <tr><td>3D golfer body, skeleton and skin weights</td><td>MakeHuman base mesh, macro targets, default rig (makehumancommunity/makehuman), sculpted and rigged by our build script</td><td>CC0 1.0</td></tr>
+          <tr><td>Clubs, ball, tee, mat, clothing and shoes</td><td>Modeled procedurally in code for this site</td><td>Part of this project</td></tr>
+          <tr><td>3D engine</td><td>three.js</td><td>MIT</td></tr>
+          <tr><td>Typefaces</td><td>Inter, Fraunces</td><td>SIL Open Font License 1.1</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <div class="row"><a class="cta" href={withBase('/')}>Open the Swing studio</a></div>
+  </div>
+</App>

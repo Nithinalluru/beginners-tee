@@ -3,7 +3,9 @@ import App from '../layouts/App.astro';
 import { withBase } from '../lib/url';
 ---
 <App title="Not found">
-  <section class="page-hero" style="padding:60px 0"><div class="wrap"><span class="eyebrow">404 · Out of bounds</span><h1>That ball went OB.</h1><p>Take a drop and pick where to go next.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><a class="btn btn-primary" href={withBase('/')}>Home</a><a class="btn btn-ghost" style="color:var(--ivory);box-shadow:inset 0 0 0 1.5px rgba(247,245,239,.25)" href={withBase('/swing-lab/')}>Swing Lab</a><a class="btn btn-ghost" style="color:var(--ivory);box-shadow:inset 0 0 0 1.5px rgba(247,245,239,.25)" href={withBase('/diagnose/')}>Diagnose</a></div>
-  </div></section>
+  <div class="page">
+    <h1>That page moved</h1>
+    <p class="lede">Everything now lives in five tabs.</p>
+    <div class="row"><a class="cta" href={withBase('/')}>Open the Swing studio</a></div>
+  </div>
 </App>

@@ -1,171 +1,21 @@
 ---
 import App from '../../layouts/App.astro';
-import { BAG, TIERS, MARKETS, COSTCO_EDGE, PRICE_BASE, CONDITIONS, INSPECT, TIMING } from '../../data/clubs';
-const D = Math.PI / 180;
-const fan = BAG.map((c, i) => {
-  const L = 150 - i * 8; const a = c.loftDeg * D;
-  return { ...c, x2: 70 + Math.sin(-a) * L * -1 * -1, y2: 196 - Math.cos(a) * L, L };
-});
-const insIcons: Record<string, string> = {
-  crown: '<ellipse cx="50" cy="34" rx="34" ry="16" fill="#2A332F"/><circle cx="40" cy="30" r="3" fill="#E5534B"/><circle cx="60" cy="36" r="2" fill="#E5534B"/>',
-  grooves: '<rect x="20" y="14" width="60" height="38" rx="6" fill="#AEB8B2"/><g stroke="#6b7771" stroke-width="2"><line x1="26" x2="74" y1="22" y2="22"/><line x1="26" x2="74" y1="29" y2="29"/><line x1="26" x2="74" y1="36" y2="36"/><line x1="26" x2="60" y1="43" y2="43" stroke-dasharray="3 3"/></g>',
-  shaft: '<line x1="14" y1="54" x2="86" y2="10" stroke="#C9D1CC" stroke-width="4" stroke-linecap="round"/><text x="40" y="42" fill="#E3A83B" font-size="12" font-family="monospace" font-weight="700">R / S</text>',
-  grip: '<rect x="12" y="24" width="76" height="16" rx="8" fill="#1E2723"/><g stroke="#3d4a44"><line x1="24" x2="24" y1="24" y2="40"/><line x1="36" x2="36" y1="24" y2="40"/><line x1="48" x2="48" y1="24" y2="40"/></g><path d="M62 26 l6 6 l-6 6" stroke="#E5534B" stroke-width="2" fill="none"/>',
-  serial: '<rect x="30" y="8" width="16" height="48" rx="4" fill="#AEB8B2"/><text x="52" y="36" fill="#F7F5EF" font-size="10" font-family="monospace">#A41982</text>',
-  ferrule: '<rect x="44" y="6" width="10" height="30" fill="#C9D1CC"/><rect x="41" y="34" width="16" height="7" rx="2" fill="#1E2723"/><path d="M36 41 h26 l6 16 h-38 z" fill="#AEB8B2"/>',
-};
+import { withBase } from '../../lib/url';
 ---
-<App title="First Clubs & Deal Finder" description="What golf clubs to buy as a beginner: interactive bag anatomy, a $200–$1,200 budget builder with real used models and live marketplace links, brand tiers, red flags and a used-club fair-price checker.">
-  <section class="page-hero">
-    <div class="wrap">
-      <span class="eyebrow">First Clubs & Deal Finder</span>
-      <h1>Buy forgiving. Buy used. Buy once.</h1>
-      <p>See what each club does, set your budget, and get specific models at fair street prices, with one-tap searches on the marketplaces that actually have deals.</p>
-      <div class="scroller" style="margin-top:14px">
-        <a class="chip" href="#bag">Bag anatomy</a><a class="chip" href="#builder">Budget builder</a><a class="chip" href="#tiers">Brands & red flags</a><a class="chip" href="#price">Fair-price checker</a>
+<App title="First clubs" tab="clubs">
+  <div class="page">
+    <span class="badge">Arrives in build 6</span>
+    <h1>Your first clubs</h1>
+    <p class="lede">A 5-tap fitting, a visual starter bag and verified deals with dated prices.</p>
+    <section class="panel" aria-label="What this tab will show">
+      <div class="tiles">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10l-1 12H8z" /><path d="M9 8V4M12 8V3M15 8V5" /></svg><b>Starter bag</b><span>9 clubs, what each one does</span></div>
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.25" /></svg><b>Fair price check</b><span>Is this used deal good?</span></div>
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9 17 20 6" /></svg><b>Verified links</b><span>Plain links, no affiliate tags</span></div>
       </div>
+    </section>
+    <div class="row">
+      <a class="cta" href={withBase('/?club=driver&view=face')}>Compare the 6 clubs in 3D</a>
     </div>
-  </section>
-  <div class="wrap">
-    <section class="section" id="bag" style="padding-top:22px">
-      <div class="section-head"><div><span class="eyebrow">Interactive bag & club anatomy</span><h2>The only 9 clubs you need</h2><p class="sub">Tap a club: see its loft, how forgiving it is, how far a beginner carries it, and when to start using it.</p></div></div>
-      <div class="card anat">
-        <div class="dark anat-viz" style="display:grid;gap:4px">
-          <svg viewBox="0 0 360 210" id="fan" role="img" aria-label="Loft angle fan">
-            <line x1="10" y1="196" x2="350" y2="196" stroke="rgba(247,245,239,.25)"/>
-            <text x="300" y="190" fill="#22A06B" font-size="9" font-family="monospace" font-weight="700">TARGET →</text>
-            <line x1="170" y1="196" x2="170" y2="20" stroke="rgba(247,245,239,.15)" stroke-dasharray="3 4"/>
-            <text x="174" y="28" fill="rgba(247,245,239,.4)" font-size="8" font-family="monospace">0° (vertical)</text>
-            {fan.map((c) => (
-              <g class="fan-club" data-club={c.id} style="cursor:pointer">
-                <line x1="170" y1="196" x2={170 - Math.sin(c.loftDeg * D) * c.L} y2={196 - Math.cos(c.loftDeg * D) * c.L} stroke={c.color} stroke-width="5" stroke-linecap="round" opacity=".55"/>
-                <line x1="170" y1="196" x2={170 + Math.cos(c.loftDeg * 0.82 * D) * (c.id === 'putter' ? 60 : 120)} y2={196 - Math.sin(c.loftDeg * 0.82 * D) * (c.id === 'putter' ? 60 : 120)} stroke={c.color} stroke-width="1.5" stroke-dasharray="4 4" opacity=".0" class="launch"/>
-                <text x={170 - Math.sin(c.loftDeg * D) * c.L - 6} y={196 - Math.cos(c.loftDeg * D) * c.L - 6} fill={c.color} font-size="10" font-family="monospace" font-weight="700" text-anchor="middle">{c.loft.split('/')[0].split('–')[0].trim()}</text>
-              </g>
-            ))}
-            <circle cx="170" cy="196" r="5" fill="#fff"/>
-            <text x="250" y="60" fill="rgba(247,245,239,.55)" font-size="9" font-family="monospace">face tilt = loft</text>
-            <text x="250" y="72" fill="rgba(247,245,239,.55)" font-size="9" font-family="monospace">dashed = launch</text>
-          </svg>
-          <svg viewBox="0 0 360 140" id="arcs" role="img" aria-label="Carry distance by club">
-            <line x1="16" y1="122" x2="350" y2="122" stroke="rgba(247,245,239,.25)"/>
-            {[50, 100, 150, 200, 250].map((y) => <g><line x1={16 + y * 1.3} x2={16 + y * 1.3} y1="122" y2="126" stroke="rgba(247,245,239,.4)"/><text x={16 + y * 1.3} y="137" fill="rgba(247,245,239,.5)" font-size="8.5" font-family="monospace" text-anchor="middle">{y}y</text></g>)}
-            {BAG.map((c) => {
-              const carry = (c.carry[0] + c.carry[1]) / 2; const x2 = 16 + carry * 1.3; const apex = c.id === 'putter' ? 0 : 18 + c.loftDeg * 1.4;
-              return c.id === 'putter'
-                ? <path class="arc" data-club={c.id} d="M16 121 L46 121" stroke={c.color} stroke-width="2.5" fill="none" opacity=".45"/>
-                : <path class="arc" data-club={c.id} d={'M16 122 Q ' + (16 + (x2 - 16) * 0.58) + ' ' + (122 - apex * 2) + ' ' + x2 + ' 122'} stroke={c.color} stroke-width="2.5" fill="none" opacity=".45"/>;
-            })}
-          </svg>
-          <div class="club-tabs" id="club-tabs">
-            {BAG.map((c, i) => <button type="button" class="chip" data-club={c.id} aria-pressed={i === 2 ? 'true' : 'false'}><span style={'width:8px;height:8px;border-radius:50%;background:' + c.color}></span>{c.name}</button>)}
-          </div>
-        </div>
-        <div class="club-detail" id="club-detail">
-          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="eyebrow" id="cd-eyebrow">Club anatomy</span><span class="badge gold" id="cd-priority">Day 1</span></div>
-          <h3 id="cd-name"></h3>
-          <div class="kv"><div><b id="cd-loft"></b><span>Loft</span></div><div><b id="cd-carry"></b><span>Beginner carry</span></div><div><b id="cd-len"></b><span>Length</span></div></div>
-          <div style="display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center">
-            <svg viewBox="0 0 120 80" style="width:120px;background:var(--pine);border-radius:12px" aria-label="Sweet spot size">
-              <path d="M14 22 L100 14 Q110 14 109 24 L104 64 Q103 68 98 68 L20 68 Q12 68 12 60 Z" fill="#AEB8B2"/>
-              <ellipse id="cd-sweet" cx="58" cy="42" rx="20" ry="11" fill="#22A06B" opacity=".75"/>
-              <circle cx="58" cy="42" r="2.5" fill="#fff"/>
-            </svg>
-            <div><b style="font-size:13px">Sweet-spot forgiveness</b><div class="meter" style="margin:6px 0"><span id="cd-forg" style="width:60%"></span></div><p style="font-size:12.5px;color:var(--ink-3)" id="cd-forg-t"></p></div>
-          </div>
-          <p style="font-size:14.5px;line-height:1.5;color:var(--ink-2)" id="cd-why"></p>
-          <div class="ignore" style="margin-top:0"><b style="color:var(--emerald)">Buying tip: </b><span id="cd-tip"></span></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="builder">
-      <div class="section-head"><div><span class="eyebrow">Interactive budget & deal builder</span><h2>Your bag, at your budget</h2><p class="sub">Drag the budget. We pick specific, proven beginner models at typical street prices, then link straight to live listings.</p></div></div>
-      <div class="builder">
-        <div class="panel-dark budget-panel">
-          <span class="eyebrow">Total budget</span>
-          <div class="budget-num" id="budget-num">$600</div>
-          <input type="range" min="200" max="1200" step="50" value="600" id="budget" aria-label="Budget" />
-          <div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:rgba(247,245,239,.5)"><span>$200</span><span>$700</span><span>$1,200</span></div>
-          <div class="seg" id="bmode" role="group" aria-label="Buying mode" style="display:grid;grid-template-columns:1fr;gap:3px">
-            <button type="button" data-m="used" aria-pressed="true">★ Best Used Value (Recommended)</button>
-            <button type="button" data-m="box" aria-pressed="false">Best New Box Set</button>
-            <button type="button" data-m="build" aria-pressed="false">Build-a-Bag Piece-by-Piece</button>
-          </div>
-          <div>
-            <div class="total-bar" id="total-bar"></div>
-            <div class="mono" style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px"><span id="total-t">$0</span><span id="left-t" style="color:var(--emerald-2)"></span></div>
-          </div>
-          <div style="border-top:1px solid var(--pine-line);padding-top:12px">
-            <span class="eyebrow">Shaft flex finder</span>
-            <p style="font-size:13px;color:rgba(247,245,239,.7);margin:6px 0">How far do you carry a 7-iron? (Never hit one? Leave it at 130.)</p>
-            <input type="range" min="90" max="190" step="5" value="130" id="carry7" style="width:100%" aria-label="7-iron carry" />
-            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px"><span class="mono" id="carry-t" style="font-size:13px">130 yds → ~79 mph</span><b id="flex-t" style="font-family:var(--display);font-size:20px;color:var(--gold)">Regular</b></div>
-            <svg viewBox="0 0 300 26" style="width:100%;margin-top:6px"><rect x="0" y="8" width="60" height="10" rx="5" fill="#5B9BD5" opacity=".7"/><rect x="62" y="8" width="118" height="10" rx="0" fill="#22A06B" opacity=".8"/><rect x="182" y="8" width="70" height="10" fill="#E3A83B" opacity=".85"/><rect x="254" y="8" width="46" height="10" rx="5" fill="#E5534B" opacity=".8"/><polygon id="flex-mk" points="120,6 114,0 126,0" fill="#fff"/><text x="4" y="26" font-size="7" fill="rgba(247,245,239,.6)" font-family="monospace">SENIOR</text><text x="100" y="26" font-size="7" fill="rgba(247,245,239,.6)" font-family="monospace">REGULAR</text><text x="200" y="26" font-size="7" fill="rgba(247,245,239,.6)" font-family="monospace">STIFF</text><text x="262" y="26" font-size="7" fill="rgba(247,245,239,.6)" font-family="monospace">X</text></svg>
-            <p style="font-size:12px;color:rgba(247,245,239,.6);margin-top:6px" id="flex-note"></p>
-          </div>
-        </div>
-        <div>
-          <div class="ignore hide" id="budget-note" style="margin:0 0 12px"></div>
-          <div style="display:grid;gap:10px" id="picks"></div>
-          <div class="card" style="padding:14px;margin-top:10px" id="leftover"></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="tiers">
-      <div class="section-head"><div><span class="eyebrow">Brand & model tier matrix</span><h2>Good brands. Real models. Red flags.</h2></div></div>
-      <div class="card" style="padding:14px;margin-bottom:14px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">
-        <div style="display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center">
-          <svg viewBox="0 0 130 90" style="width:130px;border-radius:12px;background:var(--pine)"><path d="M14 20 L112 12 Q122 12 120 24 L114 74 Q113 78 106 78 L22 78 Q12 78 12 70 Z" fill="#AEB8B2"/><path d="M26 30 L100 24 L96 62 L28 64 Z" fill="#7d8a84"/><ellipse cx="62" cy="48" rx="34" ry="16" fill="#22A06B" opacity=".7"/></svg>
-          <div><span class="badge">Cavity back · Buy</span><p style="font-size:13px;color:var(--ink-3);margin-top:6px">Weight pushed to the perimeter = big sweet spot. Mishits still fly ~90% as far.</p></div>
-        </div>
-        <div style="display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center">
-          <svg viewBox="0 0 130 90" style="width:130px;border-radius:12px;background:var(--pine)"><path d="M24 30 L108 22 Q116 22 114 32 L110 66 Q109 70 103 70 L30 70 Q22 70 22 62 Z" fill="#C9D1CC"/><ellipse cx="66" cy="48" rx="10" ry="6" fill="#E5534B" opacity=".8"/></svg>
-          <div><span class="badge coral">Blade · Avoid</span><p style="font-size:13px;color:var(--ink-3);margin-top:6px">Thin, compact head with a coin-sized sweet spot. Mishits lose 20–30 yards.</p></div>
-        </div>
-      </div>
-      <div class="tier-grid">
-        {TIERS.map((t) => (
-          <div class="card tier">
-            <header style={'background:' + t.color}><h3>{t.name}</h3><p>{t.sub}</p></header>
-            <ul>
-              {t.brands.map((b) => (
-                <li><b>{b.brand}</b><div class="models">{b.models.map((m) => <span style={t.id === 'red' ? 'text-decoration:line-through;color:#B5322A' : ''}>{m}</span>)}</div><p>{b.why}</p></li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-      <p class="sub" style="margin-top:12px;font-size:13px">Box-set benchmark: <a href={COSTCO_EDGE} target="_blank" rel="noopener" style="color:var(--emerald);font-weight:600">Callaway Edge at Costco ↗</a> · Marketplaces we link: {MARKETS.map((m) => m.name).join(', ')}.</p>
-    </section>
-
-    <section class="section" id="price">
-      <div class="section-head"><div><span class="eyebrow">Used-club fair-price & inspection tool</span><h2>Is this listing a deal?</h2></div></div>
-      <div class="card price-tool">
-        <div style="display:grid;gap:14px;align-content:start">
-          <div class="field"><label>Club</label><div class="seg light" id="pt-type" style="flex-wrap:wrap">{Object.entries(PRICE_BASE).map(([k, v], i) => <button type="button" data-v={k} aria-pressed={i === 0 ? 'true' : 'false'}>{v.label.split(' (')[0]}</button>)}</div></div>
-          <div class="field"><label>Model age / brand tier</label><div class="seg light" id="pt-tier"><button type="button" data-v="recent" aria-pressed="true">2–4 yrs</button><button type="button" data-v="mid" aria-pressed="false">5–8 yrs</button><button type="button" data-v="old" aria-pressed="false">8+ yrs</button></div></div>
-          <div class="field"><label>Condition</label><div class="seg light" id="pt-cond" style="flex-wrap:wrap">{CONDITIONS.map((c, i) => <button type="button" data-v={c.id} aria-pressed={i === 1 ? 'true' : 'false'}>{c.label.split(' (')[0]}</button>)}</div></div>
-          <div class="field"><label for="pt-ask">Listing price ($)</label><input id="pt-ask" type="number" inputmode="numeric" min="0" value="" placeholder="e.g. 180" style="height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font-family:var(--mono);font-size:16px;background:var(--ivory)" /></div>
-        </div>
-        <div style="display:grid;gap:12px;align-content:start">
-          <div style="padding:14px;border-radius:16px;background:var(--ivory);border:1px solid var(--line)">
-            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-family:var(--display);font-size:18px">Fair price band</b><span class="mono" id="pt-fair" style="font-size:22px;font-weight:700"></span></div>
-            <div class="band" id="pt-band"><div class="track"></div></div>
-            <p id="pt-verdict" style="font-weight:700;font-size:14px;margin-top:4px"></p>
-          </div>
-          <b style="font-size:14px">6 visual inspection checkpoints <span class="mono" id="pt-count" style="color:var(--emerald)">0/6</span></b>
-          <div class="inspect">
-            {INSPECT.map((i) => (<button type="button" class="insp" data-insp={i.id} aria-pressed="false"><svg viewBox="0 0 100 64" aria-hidden="true"><Fragment set:html={insIcons[i.id]} /></svg><b>{i.name}</b><small>{i.tip}</small></button>))}
-          </div>
-          <div style="padding:14px;border-radius:16px;background:var(--pine);color:var(--ivory)"><span class="eyebrow">Deal timing</span><ul style="margin-top:8px;display:grid;gap:6px">{TIMING.map((t) => <li style="list-style:none;font-size:13.5px;display:flex;gap:8px"><span style="color:var(--gold)">◆</span>{t}</li>)}</ul></div>
-        </div>
-      </div>
-    </section>
   </div>
-  <script>
-    import { initClubs } from '../../scripts/clubs';
-    initClubs();
-  </script>
 </App>

@@ -1,103 +1,49 @@
-# Beginner's Tee
+# Beginner's Tee — V3
 
-**The operating system for your first year of golf.** A free, calm, ordered path from your first grip to your first 9 holes, plus interactive tools that plan your practice, fix your miss, calm first-tee nerves and build a budget starter bag.
+A visual-first golf studio for beginners. Every tab opens straight into a live instrument: a sculpted, rigged 3D golfer (Three.js / WebGL2) that shows grip, setup, ball position and swing, club by club. No accounts, no tracking: everything stays in the browser.
 
-Phase 1 MVP, built with **Astro 7 (static output) + Tailwind CSS 4 + tiny vanilla-TypeScript islands**. No framework runtime, no accounts, no database. All progress is saved in the visitor's browser (`localStorage`). About 60 KB of JS in total across all pages.
+Live: https://nithinalluru.github.io/beginners-tee/ · Spec: `V3_REBUILD_SPEC.md` · Team: `TEAM_CONTEXT.md`
 
-> ⚠️ **Before making this public:** the owner works at Capital One, whose Code of Conduct requires **pre-approval for outside work**, including side businesses, publishing and paid social media. Get that approval *before* buying the domain, connecting the newsletter, enabling affiliate links or deploying publicly. Local development and private previews are fine meanwhile.
+## Routes (5 instrument tabs + 1 trust page)
 
----
+| Tab | Route | Status |
+|---|---|---|
+| Swing | `/` | **M1 live:** 3D studio, 6-club switcher (5W / 4H sub-toggle), RH/LH mirror, Face-on / Down-the-line / to-scale Overhead setup with a synced face-on inset |
+| Fix | `/fix/` | M4 (D-Plane ball-flight lab) |
+| Drills | `/drills/` | M5 (visual drills + 3:1 tempo) |
+| Clubs | `/clubs/` | M6 (first-club buyer + verified deals) |
+| Range | `/range/` | M7 (range card + strike logger) |
+| About | `/about/` | Privacy, no-affiliate disclosure, 3D asset licenses |
 
-## What's inside
+Legacy routes (`/swing-lab/`, `/diagnose/`, `/session/`, `/fix-my-miss/`, `/starter-bag/`, `/practice-plan/`, `/first-round/`, `/path/`, `/guides/`, `/newsletter/`, `/privacy/`, `/disclosure/`) are noindex meta-refresh redirects and are excluded from the sitemap. The sitemap lists exactly the 6 routes above.
 
-| Route | What it is |
-|---|---|
-| `/` | Home: positioning, live path-progress card, tools, newsletter signup |
-| `/path/` | **Zero-to-First-Round Guided Path**: 8 ordered steps, 32 checkbox tasks saved in `localStorage`, milestone progress bar (Solid Contact, Short-Game Starter, Course Ready, First 9 Holes) and the **"First 9 Holes Ready"** checklist |
-| `/path/step-1/` … `/path/step-8/` | Full lessons per step, tasks (synced with the hub), checkpoint, linked drills and guides, HowTo schema |
-| `/practice-plan/` | **No-Handicap Practice Plan Builder**: stage × weekly time × practice access × biggest struggle → a 4-week plan with specific drills, reps and success targets; print/PDF, copy as text, shareable link, auto-restores the last plan |
-| `/first-round/` | **First Round Survival Mode**: booking, 1st-tee scripts (tap to copy), 8 pace/ready-golf rules, packing checklist, 5-scenario 1st-tee simulator, pre-round checklist (`localStorage`) and a full-screen, one-card-at-a-time "Survival Mode" for the day itself |
-| `/fix-my-miss/` | **Fix My Miss triage**: slice, topping, chunking, shanks, 3-putts, bunker panic → plain-English cause, ONE vetted drill and a 3-minute range reset with a built-in timer. Deep-linkable (`/fix-my-miss/#slice`) |
-| `/starter-bag/` | **Budget Starter Bag Builder**: $150–$800 slider + used/new → the minimal set, what to skip, a 10-point used-club inspection checklist and clearly marked affiliate placeholder slots |
-| `/guides/` + 11 guides | Content collection of SEO-ready beginner articles (Article + FAQPage schema, key takeaways, table of contents, internal links into tools and path steps) |
-| `/drills/` + 11 drills | Filterable drill library (skill / where), each with reps, success target, steps (HowTo schema) and links to path steps and Fix My Miss |
-| `/newsletter/` | Weekly newsletter + **"Play Your First 9 Holes in 30 Days"** challenge, embed-ready form |
-| `/about/`, `/disclosure/`, `/privacy/`, `404` | Trust pages (review before launch) |
+Deep links: `/?club=driver&view=setup&hand=lh` (`club` = driver | wood | iron7 | wedge | chip | putter, `wood` = 5w | 4h, `view` = face | dtl | setup).
 
-SEO: canonical URLs, Open Graph/Twitter tags, JSON-LD (WebSite, BreadcrumbList, Article, FAQPage, HowTo, WebApplication, Course, ItemList), `sitemap-index.xml` via `@astrojs/sitemap`, and `robots.txt`.
+## Architecture
 
-## Local development
+- **Astro 7** static output, **Tailwind 4** + CSS design tokens (`src/styles/global.css`, spec §3.2). Inter Variable everywhere (tabular numbers), Fraunces for at most one headline per screen. Zero inline `style=` attributes; dynamic values go through CSS variables set from TS.
+- **`src/studio/`**: the shared Three.js Studio (renderer, ACES, three-point lights, soft contact shadows, spring-damped camera presets with orbit + 1-tap reset, `prefers-reduced-motion` cuts), the code-posed golfer (`golfer.ts`, analytic IK, every angle a number), the 6 modeled clubs (`clubs.ts`), mat / ball / tee (`environment.ts`), and a screen-space label collision solver.
+- **`src/content/setups.ts`**: Coach Marcus's 6-club setup table, the single source of truth. The 3D geometry (feet, ball, tee, lean, tilt, weight) **and** every label on the stage and in the sheet are generated from these numbers, so they cannot disagree.
+- **`src/config.ts`**: `MONETIZATION_ENABLED = false` (Capital One outside-work rule; flipping it is the owner's decision after approval).
 
-Requires Node 24 (`.nvmrc`) and npm 11.
+## 3D asset pipeline
+
+`tools/golfer/build_golfer.py` (Python + NumPy, deterministic) builds `public/models/golfer.glb` from CC0 MakeHuman sources in `tools/mh-src/`: macro targets → 74-bone golf rig with full hands → CC0 skin weights → linen apparel regions, lead glove, lofted shoes → one subdivision pass → skinned glTF, then meshopt-compressed. `scripts/render-posters.mjs` pre-renders the no-WebGL fallback stills into `public/posters/` from the real 3D scene.
+
+## Commands
 
 ```bash
 npm install
-npm run dev          # http://localhost:4321
-npm run build        # astro check (types) + astro build + internal link check
-npm run preview      # serve dist/ locally
+npm run dev                         # local dev
+npm run build                       # astro check + build + base-path prefix + internal link check
+node scripts/render-posters.mjs     # after a build: re-render public/posters/*.jpg, then build again
 ```
 
-`npm run build` fails on any TypeScript/Astro error or any broken internal link or `#anchor` (see `scripts/check-links.mjs`). Use `npm run build:fast` to skip the checks.
+QA (headless Chrome, 390×844 @3x and 1440×900 @2x): console errors/warnings, horizontal overflow, ≥ 44×44 px tap targets, HUD/label collisions, non-blank WebGL. Reports and screenshots live in `/workspace/beginners-tee-qa/v3/`.
 
-## Project structure
+## Deploy
 
-```
-src/
-  content/guides/*.md      # beginner guides (content collection)
-  content/drills/*.md      # drill pages (content collection)
-  content.config.ts        # collection schemas (zod)
-  data/path.ts             # the 8-step path, milestones, readiness checklist
-  data/drillLibrary.ts     # structured drills used by the plan builder
-  data/misses.ts           # Fix My Miss triage content
-  data/firstRound.ts       # booking, scripts, pace rules, packing, simulator
-  data/bag.ts              # starter bag items, skip list, used-club checklist
-  data/affiliates.ts       # <- paste affiliate links here
-  lib/site.ts              # <- site name, URL, newsletter + beehiiv config
-  lib/planner.ts           # rules-based practice plan generator
-  scripts/checklists.ts    # shared localStorage checklist/progress engine
-  components/, layouts/, pages/
-scripts/check-links.mjs    # post-build internal link checker
-```
+1. Commit source to `main` and `git push origin main`.
+2. `npm run build`, then publish `dist/` (plus an empty `.nojekyll`) to the `gh-pages` branch.
 
-To add a guide or drill, drop a new `.md` file in `src/content/guides` or `src/content/drills`. The schema in `src/content.config.ts` tells you if a field is missing.
-
-## Plugging in beehiiv (newsletter)
-
-The signup component is `src/components/NewsletterForm.astro`, used across the site. It has three modes:
-
-1. **Embed (recommended):** in beehiiv go to *Grow → Subscribe Forms*, create or choose a form, click *Get embed code* and copy the iframe's `src` URL (it looks like `https://embeds.beehiiv.com/xxxxxxxx-...`). Then either:
-   - set `PUBLIC_BEEHIIV_EMBED_URL` in Cloudflare Pages → *Settings → Environment variables* (and in a local `.env`, see `.env.example`), **or**
-   - paste it into `BEEHIIV.embedUrl` in `src/lib/site.ts`.
-   Every signup box then renders beehiiv's official embed.
-2. **Hosted subscribe page:** set `PUBLIC_BEEHIIV_PUBLICATION_URL` (e.g. `https://beginnerstee.beehiiv.com`). The built-in form opens your beehiiv subscribe page with the email prefilled. This also turns on the "Read past issues" link on `/newsletter/`.
-3. **Neither set (current state):** the form validates the email and shows a "launching soon" note. Nothing is sent or stored anywhere.
-
-The "Play Your First 9 Holes in 30 Days" challenge maps to a 4-email automation (one per week; see `/newsletter/`). beehiiv automations may need a paid plan, so confirm before promising the cohort.
-
-## Affiliate links
-
-Edit `src/data/affiliates.ts`. Each slot (`boxSet`, `usedIrons`, `putter`, `wedge`, `hybrid`, `usedDriver`, `bag`, `balls`, `glove`, …) has a `url`. While `url` is empty, the site shows a dashed "Affiliate slot" placeholder that links nowhere. Once filled in, it becomes a `rel="sponsored nofollow"` link. Update `/disclosure/` when programs go live (it currently says they are not active).
-
-## Deploying to Cloudflare Pages
-
-1. Push this repo to GitHub.
-2. Cloudflare dashboard → *Workers & Pages → Create → Pages → Connect to Git* → pick the repo.
-3. Build settings: **Framework preset** Astro, **Build command** `npm run build`, **Build output directory** `dist`, environment variable `NODE_VERSION=24`.
-4. Optional env vars: `SITE_URL` (your domain, used for canonical URLs and the sitemap), `PUBLIC_BEEHIIV_EMBED_URL`, `PUBLIC_BEEHIIV_PUBLICATION_URL`.
-5. Add your custom domain under *Custom domains*, and update `public/robots.txt` if it isn't `beginnerstee.com`.
-6. Turn on Cloudflare Web Analytics (cookie-free) and submit `/sitemap-index.xml` to Google Search Console.
-
-Every push to `main` deploys production, and pull requests get preview URLs, so content changes can be reviewed before publishing. `public/_headers` sets basic security and long-cache headers.
-
-## Launch checklist
-
-- [ ] **Capital One outside-activity pre-approval received** (Step 0, before anything public)
-- [ ] Buy the domain (beginnerstee.com suggested) and set `SITE_URL`
-- [ ] Connect beehiiv (embed URL) and pick the newsletter day (Sunday morning proposed)
-- [ ] Review all guides and drills, plus the privacy and disclosure pages
-- [ ] Connect Cloudflare Pages, Search Console and Web Analytics
-- [ ] Add affiliate links only after programs approve
-
-## Notes on content
-
-Instruction follows widely taught fundamentals and always recommends a qualified coach for fundamentals. Research figures (NGF, GOLF.com, r/golf quotes) come from the Beginner's Tee consumer-research blueprint. Gear prices are rough 2026 US estimates and are labeled as such in the UI.
+**Never commit `.github/workflows/`**: the `gh` token has no `workflow` scope (`.github/` is in `.git/info/exclude`).

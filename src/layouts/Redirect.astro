@@ -4,5 +4,6 @@ interface Props { to: string; }
 const target = withBase(Astro.props.to);
 ---
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8" /><meta http-equiv="refresh" content={'0; url=' + target} /><link rel="canonical" href={target} /><meta name="robots" content="noindex" /><title>Moved</title></head>
-<body style="font-family:system-ui;background:#0B1F17;color:#F7F5EF;padding:40px">Moved to <a style="color:#34D38D" href={target}>{target}</a></body></html>
+<html lang="en"><head><meta charset="utf-8" /><meta http-equiv="refresh" content={'0; url=' + target} /><link rel="canonical" href={target} /><meta name="robots" content="noindex" /><title>Moved</title>
+<style>body{font-family:system-ui,sans-serif;background:#F8F7F4;color:#111413;padding:40px}a{color:#11643F}</style></head>
+<body>Moved to <a href={target}>{target}</a></body></html>
