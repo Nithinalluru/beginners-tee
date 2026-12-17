@@ -1,0 +1,75 @@
+---
+import '../styles/global.css';
+import { withBase, stripBase } from '../lib/url';
+
+interface Props { title: string; description?: string; }
+const { title, description = "A visual-first golf training studio for beginners: animated swing lab, ball-flight diagnostics, 14 animated drills, a tempo metronome and a first-clubs deal finder." } = Astro.props;
+const site = Astro.site ?? new URL('https://nithinalluru.github.io');
+const canonical = new URL(Astro.url.pathname, site).toString();
+const path = stripBase(Astro.url.pathname).replace(/\/+$/, '/') || '/';
+const NAV = [
+  { href: '/', label: 'Home', icon: 'home' },
+  { href: '/swing-lab/', label: 'Swing Lab', icon: 'lab' },
+  { href: '/diagnose/', label: 'Diagnose', icon: 'dx' },
+  { href: '/drills/', label: 'Drills', icon: 'drill' },
+  { href: '/clubs/', label: 'Club Deals', icon: 'club' },
+  { href: '/session/', label: 'Range', icon: 'range' },
+];
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const fullTitle = title === "Beginner's Tee" ? "Beginner's Tee | Visual Golf Training Studio" : title + " | Beginner's Tee";
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1F17" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={canonical} />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href={withBase('/')} aria-label="Beginner's Tee home">
+        <span class="brand-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="7" r="5" fill="#F7F5EF"/><path d="M12 12v9M8 21h8" stroke="#E3A83B" stroke-width="2.4" stroke-linecap="round"/></svg></span>
+        Beginner's Tee <small>STUDIO</small>
+      </a>
+      <nav class="topnav" aria-label="Main">
+        {NAV.slice(1).map((n) => <a href={withBase(n.href)} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a>)}
+      </nav>
+      <a class="top-cta" href={withBase('/swing-lab/')}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Swing Lab
+      </a>
+    </div>
+  </header>
+  <main id="main"><slot /></main>
+  <footer class="footer">
+    <div class="wrap">
+      <span>Beginner's Tee Studio · See it. Feel it. Own it.</span>
+      <span class="mono" style="font-size:11px">Progress saves on this device only · Prices are typical street estimates</span>
+    </div>
+  </footer>
+  <nav class="tabbar" aria-label="Tabs">
+    {NAV.map((n) => (
+      <a href={withBase(n.href)} aria-current={isActive(n.href) ? 'page' : undefined} class={n.icon === 'range' ? 'range' : undefined}>
+        {n.icon === 'home' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>}
+        {n.icon === 'lab' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v7l-3 7M12 14l3 7M7 10l5-1 5 4"/><path d="M17 13l3 7" stroke-dasharray="2 2"/></svg>}
+        {n.icon === 'dx' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20C8 18 10 10 12 4c1 5 3 9 8 10"/><circle cx="4" cy="20" r="1.6" fill="currentColor"/></svg>}
+        {n.icon === 'drill' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M5 21h14l-4-15H9z"/><path d="M12 14l3-6"/></svg>}
+        {n.icon === 'club' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3l7 15"/><path d="M14 18h5a1 1 0 0 1 1 1v1H12z" fill="currentColor"/><path d="M4 7l2-1"/></svg>}
+        {n.icon === 'range' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>}
+        <span>{n.label === 'Club Deals' ? 'Clubs' : n.label}</span>
+      </a>
+    ))}
+  </nav>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

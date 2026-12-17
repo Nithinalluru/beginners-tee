@@ -1,15 +1,4 @@
 ---
-import Base from '../layouts/Base.astro';
-import PageHero from '../components/PageHero.astro';
+import Redirect from '../layouts/Redirect.astro';
 ---
-<Base title="Affiliate Disclosure" description="How Beginner's Tee may earn money from affiliate links and sponsors, and how that does and doesn't affect recommendations." breadcrumbs={[{ name: 'Disclosure', href: '/disclosure/' }]}>
-  <PageHero eyebrow="Disclosure" title="Affiliate disclosure" />
-  <section class="container-bt">
-    <div class="prose prose-lg max-w-3xl prose-headings:font-display prose-headings:text-fairway-900 prose-a:text-fairway-700">
-      <p>Some links on Beginner's Tee, especially in the Starter Bag Builder and gear guides, may be affiliate links. If you buy through one, we may earn a small commission at no extra cost to you. Affiliate links are marked with <code>rel="sponsored"</code>.</p>
-      <p>Commissions never change our core advice: borrow or rent first, buy only what you need, and buy used when it makes sense. We recommend the cheapest sensible option even when it earns us nothing.</p>
-      <p>Newsletter sponsors, if any, will always be clearly labeled as sponsored.</p>
-      <p><em>Placeholder notice: affiliate programs are not yet active. Until they are, gear slots on this site show "Affiliate slot" placeholders and link nowhere.</em></p>
-    </div>
-  </section>
-</Base>
+<Redirect to="/" />

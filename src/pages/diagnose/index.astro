@@ -1,0 +1,114 @@
+---
+import App from '../../layouts/App.astro';
+import { MISSES, CLUES } from '../../data/faults';
+import { flightPoints } from '../../scripts/flight';
+
+const icon = (id: string) => {
+  const m = MISSES.find((x) => x.id === id)!;
+  const pts = flightPoints(m.flight, 20);
+  const all = [...pts.air, ...pts.roll];
+  const k = 30 / 160;
+  const d = all.map((p, i) => (i ? 'L' : 'M') + (22 + p[0] * k * 1.25).toFixed(1) + ' ' + (33 - p[2] * k).toFixed(1)).join(' ');
+  return d;
+};
+const divotSvg: Record<string, string> = {
+  behind: '<rect class="dig" x="40" y="58" width="20" height="26" rx="6" fill="#7A5230"/>',
+  outToIn: '<rect class="dig" x="44" y="16" width="18" height="34" rx="6" fill="#7A5230" transform="rotate(-24 53 33)"/>',
+  graze: '<rect class="dig" x="46" y="22" width="8" height="34" rx="3" fill="#7A5230" opacity=".45"/>',
+  after: '<rect class="dig" x="41" y="18" width="18" height="30" rx="6" fill="#7A5230"/>',
+  inToOut: '<rect class="dig" x="38" y="16" width="18" height="34" rx="6" fill="#7A5230" transform="rotate(24 47 33)"/>',
+};
+const strikeXY: Record<string, [number, number]> = { heel: [22, 44], toe: [80, 34], low: [52, 56], crown: [50, 15], center: [50, 38] };
+---
+<App title="Diagnose My Miss" description="Visual golf fault finder: tap your ball flight on a 3D range, confirm with divot and strike clues, and get ONE root cause, one feel and two animated drills.">
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="eyebrow">Ball-Flight & Fault Diagnostic</span>
+      <h1>Show me your miss. I’ll show you the cause.</h1>
+      <p>Skip the 1,000 conflicting videos. Three visual taps → one root cause, one feel, two drills.</p>
+      <div class="steps" id="steps"><span class="on" data-s="1"><b>1</b>Ball flight</span><span data-s="2"><b>2</b>Clues</span><span data-s="3"><b>3</b>Root cause</span></div>
+    </div>
+  </section>
+  <div class="wrap" style="padding-top:16px">
+    <section id="step1">
+      <div class="studio">
+        <canvas id="range" style="height:clamp(340px, 96vw, 480px)" aria-label="3D driving range with ball flights"></canvas>
+        <div class="hud"><span class="tag" id="range-tag">TAP YOUR BALL FLIGHT</span><span class="tag em">VIEW: BEHIND BALL</span></div>
+        <div class="miss-grid" id="miss-grid">
+          {MISSES.map((m) => (
+            <button type="button" class="miss" data-miss={m.id} aria-pressed="false">
+              <svg viewBox="0 0 44 36" aria-hidden="true"><line x1="22" y1="34" x2="22" y2="2" stroke="rgba(247,245,239,.18)" stroke-dasharray="2 2"/><path d={icon(m.id)} stroke={m.color} stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="22" cy="33" r="2" fill="#fff"/></svg>
+              <span><b>{m.name}</b><small>{m.desc}</small></span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn btn-primary" id="to2" disabled style="opacity:.5">Confirm clues →</button></div>
+    </section>
+
+    <section id="step2" class="hide section" style="padding-top:28px">
+      <div class="section-head"><div><span class="eyebrow">Step 2 · Visual clues</span><h2 id="clue-title">Confirm with what you see</h2><p class="sub">Look at the turf and the clubface after your miss. Not sure? Skip, we’ll use the most likely cause.</p></div></div>
+      {(['divot', 'strike'] as const).map((k) => (
+        <div class="card" style="padding:16px;margin-bottom:14px" data-clue={k}>
+          <h3 style="font-size:18px;margin-bottom:12px">{CLUES[k].q}</h3>
+          <div class="clue-grid">
+            {CLUES[k].opts.map((o) => (
+              <button type="button" class="clue" data-k={k} data-v={o.id} aria-pressed="false">
+                {k === 'divot' ? (
+                  <svg viewBox="0 0 100 92" aria-hidden="true"><rect width="100" height="92" fill="#1C5A3E"/><path d="M0 46h100" stroke="rgba(255,255,255,.06)"/><path d="M50 90V2" stroke="rgba(247,245,239,.35)" stroke-dasharray="3 3"/><text x="62" y="10" font-size="7" fill="#E3A83B" font-family="monospace">TARGET ↑</text><Fragment set:html={divotSvg[o.id]} /><circle cx="50" cy="55" r="5" fill="#fff"/></svg>
+                ) : (
+                  <svg viewBox="0 0 100 72" aria-hidden="true"><rect width="100" height="72" fill="#0B1F17"/><path d="M14 18 L88 12 Q96 12 95 22 L90 60 Q89 64 84 64 L20 64 Q12 64 12 56 Z" fill="#AEB8B2"/><path d="M4 26 L16 20 L16 60 L6 64 Z" fill="#7d8a84"/>{[24, 32, 40, 48, 56].map((y) => <line x1="20" x2="88" y1={y} y2={y - 2} stroke="#8d9893" stroke-width="1.4"/>)}<circle cx={strikeXY[o.id][0]} cy={strikeXY[o.id][1]} r="7" fill="#E5534B" opacity=".85"/><circle class="ring" cx={strikeXY[o.id][0]} cy={strikeXY[o.id][1]} r="7" fill="none" stroke="#E5534B" stroke-width="2"/></svg>
+                )}
+                <b>{o.name}</b><small>{o.note}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">
+        <button type="button" class="btn btn-ghost" id="back1">← Change ball flight</button>
+        <button type="button" class="btn btn-primary" id="to3">Show root cause →</button>
+      </div>
+    </section>
+
+    <section id="step3" class="hide section" style="padding-top:28px">
+      <div class="dx">
+        <div class="card dx-cause">
+          <span class="eyebrow" style="color:var(--coral)" id="dx-miss">Diagnosis · Banana Slice</span>
+          <h2 id="dx-name"></h2>
+          <p style="font-size:16px;line-height:1.5;color:var(--ink-2)" id="dx-root"></p>
+          <div class="ignore"><b>Ignore the noise: </b><span id="dx-ignore"></span></div>
+          <span class="eyebrow" style="display:block;margin-top:14px">Your ONE feel cue</span>
+          <div class="cue-big" id="dx-feel"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button type="button" class="btn btn-gold btn-sm" id="dx-save-feel">＋ Lock this feel</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="restart">↺ Diagnose another miss</button>
+          </div>
+        </div>
+        <div class="panel-dark" style="overflow:hidden">
+          <div class="hud" style="position:relative;left:auto;right:auto;top:auto;padding:10px 12px 0"><span class="tag">FAULT vs FIX · CLUB PATH & FACE (TOP VIEW)</span></div>
+          <canvas id="pathviz" style="width:100%;height:250px;display:block" aria-label="Club path and face angle diagram"></canvas>
+          <div class="vs-legend"><span><i style="background:#E5534B"></i>Your miss</span><span><i style="background:#22A06B"></i>The fix</span><span id="pv-read" style="margin-left:auto"></span></div>
+        </div>
+      </div>
+      <div class="studio" style="margin-top:16px">
+        <canvas id="dx-golfer" style="height:clamp(320px, 90vw, 460px)" aria-label="Body checkpoint comparison"></canvas>
+        <div class="hud"><span class="tag co" id="dx-body-tag">BODY CHECKPOINT</span><span class="tag">drag to orbit</span></div>
+        <p style="padding:10px 12px;font-size:13.5px;color:rgba(247,245,239,.75);border-top:1px solid var(--pine-line)" id="dx-body"></p>
+      </div>
+      <div class="section-head" style="margin-top:28px"><div><span class="eyebrow">Your 2 prescribed drills</span><h2>Do these. Only these.</h2></div></div>
+      <div class="drill-grid" id="dx-drills" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))"></div>
+    </section>
+  </div>
+  <style>
+    .clue .dig { transform-box: fill-box; transform-origin: 50% 100%; animation: dig 2.4s ease-out infinite; }
+    @keyframes dig { 0% { transform: scaleY(0); opacity: 0; } 30% { transform: scaleY(1); opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+    .clue .ring { transform-box: fill-box; transform-origin: center; animation: ring 1.6s ease-out infinite; }
+    @keyframes ring { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(2.6); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .clue .dig, .clue .ring { animation: none; } }
+  </style>
+  <script>
+    import { initDiagnose } from '../../scripts/diagnose';
+    initDiagnose();
+  </script>
+</App>
