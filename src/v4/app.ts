@@ -113,7 +113,7 @@ export function initV4Studio(): void {
   let isScrubbing = false;
 
   let gripsManifest: GripsManifest = {};
-  const readyDrills = new Set<string>(['drill-putting-gate']);
+  const readyDrills = new Set<string>(DRILLS.map((d) => d.slug));
 
   const updateCue = (cpId: CheckpointId) => {
     activeCp = cpId;

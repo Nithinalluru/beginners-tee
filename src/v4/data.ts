@@ -193,6 +193,7 @@ export const DRILLS: readonly DrillSpec[] = [
       'Shift pressure into your lead foot before impact',
       'Finish with arms extended and chest facing target at 3 o’clock',
     ],
+    hasLocalVideoDefault: true,
     repGoal: '15 crisp half-swings before full shots',
   },
   {
@@ -206,6 +207,7 @@ export const DRILLS: readonly DrillSpec[] = [
       'Turn your shoulders together without letting elbows separate',
       'Keep the towel pinned through impact into a compact finish',
     ],
+    hasLocalVideoDefault: true,
     repGoal: '12 connected swings without dropping the towel',
   },
   {
@@ -219,6 +221,7 @@ export const DRILLS: readonly DrillSpec[] = [
       'Place a second stick perpendicular to verify ball position',
       'Step in from behind the ball to lock your target line',
     ],
+    hasLocalVideoDefault: true,
     repGoal: '20 deliberate setups resetting between balls',
   },
   {
@@ -232,6 +235,7 @@ export const DRILLS: readonly DrillSpec[] = [
       'Shift pressure onto your lead heel as the downswing starts',
       'Step your trail foot cleanly past your lead foot at finish',
     ],
+    hasLocalVideoDefault: true,
     repGoal: '10 fluid step-through swings in rhythm',
   },
   {
@@ -245,6 +249,7 @@ export const DRILLS: readonly DrillSpec[] = [
       'Focus on a landing spot on the green, not the hole',
       'Climb three rungs: 10 ft, 20 ft, then 30 ft',
     ],
+    hasLocalVideoDefault: true,
     repGoal: 'Land 2 balls cleanly in each of the 3 rungs',
   },
 ] as const;

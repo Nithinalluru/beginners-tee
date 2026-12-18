@@ -944,7 +944,27 @@ export class SwingStage {
       for (const sock of Object.values(this.loadedClubs)) {
         if (sock) sock.visible = false;
       }
-      const remyBox = new THREE.Box3().setFromObject(this.characterRoot);
+      // Measure Remy's body only: club sockets hang off the hand bone, and Box3.setFromObject
+      // includes hidden objects, so an inactive/active club would skew the stance center
+      // (the Iron/Chip club pulled the box left and pushed Remy toward the right edge).
+      const remyBox = new THREE.Box3();
+      const clubSockets = new Set<THREE.Object3D>(
+        Object.values(this.loadedClubs).filter((s): s is THREE.Object3D => Boolean(s)),
+      );
+      const expandBody = (obj: THREE.Object3D) => {
+        if (clubSockets.has(obj)) return;
+        const mesh = obj as THREE.Mesh;
+        if (mesh.isMesh) {
+          const skinned = obj as THREE.SkinnedMesh;
+          if (skinned.isSkinnedMesh) skinned.computeBoundingBox();
+          else mesh.geometry.computeBoundingBox();
+          const bb = skinned.isSkinnedMesh ? skinned.boundingBox : mesh.geometry.boundingBox;
+          if (bb) remyBox.union(bb.clone().applyMatrix4(mesh.matrixWorld));
+        }
+        for (const child of obj.children) expandBody(child);
+      };
+      expandBody(this.characterRoot);
+      if (remyBox.isEmpty()) remyBox.setFromObject(this.characterRoot);
       const center = new THREE.Vector3();
       remyBox.getCenter(center);
       const posX = -center.x;
