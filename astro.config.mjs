@@ -6,8 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 // GitHub Pages project site. (No custom domain: Capital One outside-work constraint, spec NN-8.)
 const SITE_URL = process.env.SITE_URL || 'https://nithinalluru.github.io';
 const BASE_PATH = process.env.BASE_PATH || '/beginners-tee';
-// Spec IA-12: the sitemap lists exactly the 5 tabs + /about/. Legacy redirects stay out.
-const SITEMAP_ROUTES = ['/', '/fix/', '/drills/', '/clubs/', '/range/', '/about/'];
+const SITEMAP_ROUTES = ['/', '/drills/'];
 
 export default defineConfig({
   site: SITE_URL,

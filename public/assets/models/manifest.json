@@ -1,0 +1,34 @@
+{
+  "ready": false,
+  "character": "remy_golf_v4.glb",
+  "clubs": {
+    "driver": "driver.glb",
+    "iron": "iron.glb",
+    "putter": "putter.glb"
+  },
+  "clips": {
+    "driver": "Golf_Drive",
+    "iron": "Golf_Iron",
+    "putter": "Golf_Putt"
+  },
+  "checkpoints": {
+    "driver": {
+      "setup": 0,
+      "top": 0.36,
+      "impact": 0.68,
+      "finish": 1
+    },
+    "iron": {
+      "setup": 0,
+      "top": 0.36,
+      "impact": 0.68,
+      "finish": 1
+    },
+    "putter": {
+      "setup": 0,
+      "top": 0.36,
+      "impact": 0.68,
+      "finish": 1
+    }
+  }
+}

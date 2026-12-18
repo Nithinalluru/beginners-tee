@@ -1,0 +1,928 @@
+:root {
+  --bg: #0a0f0d;
+  --surface: rgba(18, 25, 22, 0.72);
+  --surface-strong: rgba(16, 22, 19, 0.88);
+  --surface-solid: #121916;
+  --hairline: rgba(255, 255, 255, 0.11);
+  --hairline-strong: rgba(255, 255, 255, 0.18);
+  --text: #f5f7f4;
+  --text-muted: rgba(245, 247, 244, 0.64);
+  --text-dim: rgba(245, 247, 244, 0.44);
+  --accent: #4ade80;
+  --accent-soft: rgba(74, 222, 128, 0.16);
+  --accent-ink: #07190e;
+  --radius-pill: 999px;
+  --radius-card: 22px;
+  --radius-sheet: 28px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter Variable", system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* App Shell */
+.v4-app {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+/* Glass primitive */
+.glass {
+  background: var(--surface);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.34);
+}
+
+/* =========================================================
+   SCREEN 1: SWING (Full-viewport 3D WebGL2 Studio Stage)
+   ========================================================= */
+.screen-swing {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.swing-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* Top HUD Row: single clean horizontal bar of floating pills */
+.hud-top {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 14px;
+  right: 14px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud-top > * {
+  pointer-events: auto;
+}
+
+.club-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  gap: 2px;
+}
+
+.club-pill-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text-muted);
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.club-pill-btn.is-active {
+  background: rgba(255, 255, 255, 0.94);
+  color: #0b120e;
+  font-weight: 600;
+}
+
+.hud-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-action-pill {
+  height: 38px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.hud-action-pill:hover {
+  border-color: var(--hairline-strong);
+}
+
+.cam-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* Bottom Swing HUD: single-line feel cue + single-row scrubber dock */
+.hud-bottom-swing {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 58px);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud-bottom-swing > * {
+  pointer-events: auto;
+}
+
+.feel-cue-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: min(366px, calc(100vw - 24px));
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.feel-cue-phase {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.feel-cue-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scrubber-dock {
+  width: min(362px, calc(100vw - 28px));
+  height: 48px;
+  padding: 0 12px 0 8px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dock-play-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: #0b120e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+  transition: transform 0.14s ease;
+}
+
+.dock-play-btn:active {
+  transform: scale(0.94);
+}
+
+.dock-speed-btn {
+  min-width: 42px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.scrubber-track-wrap {
+  position: relative;
+  flex: 1;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  padding-bottom: 8px;
+}
+
+.swing-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.18);
+  outline: none;
+  margin: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.swing-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--accent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.swing-scrubber::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--accent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.cp-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.cp-dot {
+  pointer-events: auto;
+  width: 18px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cp-dot::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.32);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.cp-dot.is-active::after {
+  background: var(--accent);
+  transform: scale(1.35);
+}
+
+/* Position the 4 magnetic checkpoint dots at exact 0%, 36%, 68%, 100% */
+.cp-dot-setup {
+  position: absolute;
+  left: 0%;
+  transform: translateX(-20%);
+}
+.cp-dot-top {
+  position: absolute;
+  left: 36%;
+  transform: translateX(-50%);
+}
+.cp-dot-impact {
+  position: absolute;
+  left: 68%;
+  transform: translateX(-50%);
+}
+.cp-dot-finish {
+  position: absolute;
+  left: 100%;
+  transform: translateX(-80%);
+}
+
+/* =========================================================
+   SCREEN 2: DRILLS (Apple Fitness+ Studio Drill Deck)
+   ========================================================= */
+.screen-drills {
+  min-height: 100dvh;
+  padding: max(22px, env(safe-area-inset-top)) 16px calc(max(22px, env(safe-area-inset-bottom)) + 86px);
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.drills-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  padding: 0 2px;
+}
+
+.drills-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.drills-count {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.drills-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.drill-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: #121a16;
+  border: 1px solid var(--hairline);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.drill-card:hover {
+  border-color: var(--hairline-strong);
+  transform: translateY(-2px);
+}
+
+.drill-card:active {
+  transform: scale(0.985);
+}
+
+.drill-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: radial-gradient(circle at 30% 25%, #1d3126 0%, #0f1613 68%, #0a0f0d 100%);
+  overflow: hidden;
+}
+
+.drill-card-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.drill-preview-plate {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  padding: 16px;
+  background:
+    radial-gradient(ellipse at 80% 20%, rgba(74, 222, 128, 0.14), transparent 55%),
+    linear-gradient(150deg, #16231c 0%, #0e1512 100%);
+}
+
+.drill-preview-meta {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.drill-preview-name {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: rgba(245, 247, 244, 0.88);
+}
+
+.drill-card-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 12, 10, 0.05) 35%, rgba(8, 12, 10, 0.88) 100%);
+  pointer-events: none;
+}
+
+.drill-card-overlay {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.drill-card-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.drill-card-focus {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: rgba(245, 247, 244, 0.78);
+}
+
+.drill-card-club {
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(14, 20, 17, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--hairline);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* =========================================================
+   GLOBAL FLOATING BOTTOM PILL TAB BAR (ONLY 2 TABS + i)
+   ========================================================= */
+.bottom-nav-wrap {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bottom-tab-pill {
+  height: 46px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tab-btn {
+  height: 38px;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text-muted);
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.tab-btn.is-active {
+  background: rgba(255, 255, 255, 0.95);
+  color: #0b120e;
+  font-weight: 600;
+}
+
+.info-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 600;
+  font-style: italic;
+  font-family: Georgia, serif;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.info-btn:hover {
+  color: var(--text);
+  border-color: var(--hairline-strong);
+}
+
+/* =========================================================
+   SHEETS & OVERLAYS (Grip Close-Up, Drill Detail, Credits)
+   ========================================================= */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(4, 8, 6, 0.66);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+}
+
+.sheet-panel {
+  width: min(520px, 100%);
+  max-height: 88dvh;
+  overflow-y: auto;
+  border-radius: var(--radius-sheet);
+  background: rgba(16, 23, 19, 0.95);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58);
+  padding: 18px 18px max(20px, env(safe-area-inset-bottom));
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.sheet-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.sheet-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.sheet-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Grip Overlay specifics */
+.grip-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--hairline);
+  margin-bottom: 14px;
+}
+
+.grip-seg-btn {
+  height: 34px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.grip-seg-btn.is-active {
+  background: rgba(255, 255, 255, 0.94);
+  color: #0b120e;
+  font-weight: 600;
+}
+
+.grip-media-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0d1411;
+  border: 1px solid var(--hairline);
+  margin-bottom: 14px;
+}
+
+.grip-media-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.grip-studio-plate {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(74, 222, 128, 0.14), transparent 62%),
+    linear-gradient(145deg, #16231c 0%, #0b100e 100%);
+  overflow: hidden;
+}
+
+.grip-plate-shaft {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 50%;
+  height: 14px;
+  transform: translateY(-50%) rotate(-12deg);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1c2220 0%, #2a332f 55%, #b8c2c7 56%, #dce3e7 100%);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+}
+
+.grip-plate-label {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.grip-pin {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(16, 22, 19, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  transform: translate(-50%, -50%);
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.grip-pin.is-active {
+  background: var(--accent);
+  border-color: #ffffff;
+  color: var(--accent-ink);
+  transform: translate(-50%, -50%) scale(1.15);
+}
+
+.grip-pin-1 { left: 34%; top: 52%; }
+.grip-pin-2 { left: 50%; top: 47%; }
+.grip-pin-3 { left: 64%; top: 43%; }
+
+.grip-cp-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.grip-cp-btn {
+  padding: 8px 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--hairline);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.grip-cp-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.grip-cue-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--hairline);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+/* Drill Sheet specifics */
+.sheet-media {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0d1411;
+  border: 1px solid var(--hairline);
+  margin-bottom: 16px;
+  position: relative;
+}
+
+.sheet-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sheet-cue {
+  margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.48;
+  color: var(--text);
+}
+
+.sheet-cps {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sheet-cps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.sheet-cp-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.sheet-rep-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(74, 222, 128, 0.28);
+}
+
+.sheet-rep-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.sheet-rep-value {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: right;
+}
+
+/* Credits sheet */
+.credits-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.credit-row {
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--hairline);
+}
+
+.credit-role {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 3px;
+}
+
+.credit-main {
+  font-size: 13.5px;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.credit-link {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-underline-offset: 2px;
+}
+
+.credit-license {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+/* Desktop responsive polish */
+@media (min-width: 768px) {
+  .hud-top {
+    top: 20px;
+    left: 24px;
+    right: 24px;
+  }
+
+  .hud-bottom-swing {
+    bottom: 78px;
+  }
+
+  .scrubber-dock {
+    width: 440px;
+  }
+
+  .feel-cue-pill {
+    max-width: 520px;
+  }
+
+  .screen-drills {
+    padding: 36px 28px 110px;
+  }
+
+  .drills-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .sheet-backdrop {
+    align-items: center;
+  }
+}

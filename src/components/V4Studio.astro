@@ -1,0 +1,252 @@
+---
+import '@fontsource-variable/inter';
+import '../styles/v4.css';
+import { CHECKPOINTS, CREDITS, DRILLS } from '../v4/data';
+
+interface Props {
+  initialTab?: 'swing' | 'drills';
+}
+
+const { initialTab = 'swing' } = Astro.props;
+const baseRaw = import.meta.env.BASE_URL || '/';
+const base = baseRaw.endsWith('/') ? baseRaw : baseRaw + '/';
+const title = initialTab === 'drills' ? "Drills · Beginner's Tee" : "Beginner's Tee · 3D Golf Studio";
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0f0d" />
+  <title>{title}</title>
+  <meta name="description" content="Minimal 3D WebGL2 golf swing studio and beginner drill deck." />
+  <link rel="icon" type="image/svg+xml" href={base + 'favicon.svg'} />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+</head>
+<body>
+  <div id="v4-app" class="v4-app" data-base={base} data-initial-tab={initialTab}>
+    <!-- SCREEN 1: SWING (Full-Viewport 3D WebGL2 Studio Stage) -->
+    <section id="screen-swing" class="screen-swing" aria-label="3D Swing Studio" hidden={initialTab !== 'swing'}>
+      <canvas id="swing-canvas" class="swing-canvas" aria-label="Interactive 3D golf swing stage"></canvas>
+
+      <!-- Top Floating Glass Row -->
+      <div class="hud-top">
+        <div class="club-pill glass" role="group" aria-label="Club">
+          <button type="button" class="club-pill-btn is-active" data-club="driver" aria-pressed="true">Driver</button>
+          <button type="button" class="club-pill-btn" data-club="iron" aria-pressed="false">Iron</button>
+          <button type="button" class="club-pill-btn" data-club="putter" aria-pressed="false">Putter</button>
+        </div>
+
+        <div class="hud-top-right">
+          <button type="button" id="btn-grip" class="hud-action-pill glass">Grip</button>
+          <button type="button" id="btn-camera" class="hud-action-pill glass" aria-label="Cycle camera angle">
+            <span class="cam-dot" aria-hidden="true"></span>
+            <span id="camera-label">Face-On</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Floating Feel Cue + Single-Row Scrubber Dock -->
+      <div class="hud-bottom-swing">
+        <div class="feel-cue-pill glass" aria-live="polite">
+          <span id="feel-cue-phase" class="feel-cue-phase">Setup</span>
+          <span id="feel-cue-text" class="feel-cue-text">Ball inside lead heel, spine tilted slightly behind.</span>
+        </div>
+
+        <div class="scrubber-dock glass" role="group" aria-label="Swing playback controls">
+          <button type="button" id="btn-play" class="dock-play-btn" aria-label="Pause swing" data-playing="true">
+            <span id="play-glyph" aria-hidden="true">❚❚</span>
+          </button>
+
+          <button type="button" id="btn-speed" class="dock-speed-btn" aria-label="Playback speed">1×</button>
+
+          <div class="scrubber-track-wrap">
+            <input
+              id="swing-scrubber"
+              class="swing-scrubber"
+              type="range"
+              min="0"
+              max="1000"
+              value="0"
+              aria-label="Swing timeline"
+            />
+            <div class="cp-dots" role="group" aria-label="Swing checkpoints">
+              {CHECKPOINTS.map((cp) => (
+                <button
+                  type="button"
+                  class={'cp-dot cp-dot-' + cp.id + (cp.id === 'setup' ? ' is-active' : '')}
+                  data-cp-id={cp.id}
+                  aria-label={cp.label}
+                  aria-pressed={cp.id === 'setup' ? 'true' : 'false'}
+                  title={cp.label}
+                ></button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: DRILLS (Apple Fitness+ Style Studio Drill Deck — ZERO 2D SVGs) -->
+    <section id="screen-drills" class="screen-drills" aria-label="Beginner Drills" hidden={initialTab !== 'drills'}>
+      <div class="drills-header">
+        <h1 class="drills-title">Drills</h1>
+        <span class="drills-count">6 Core</span>
+      </div>
+
+      <div class="drills-grid">
+        {DRILLS.map((drill) => (
+          <button type="button" class="drill-card" data-drill-slug={drill.slug}>
+            <div class="drill-card-media">
+              {drill.hasLocalVideoDefault ? (
+                <>
+                  <video
+                    class="drill-card-video"
+                    src={base + 'assets/drills/' + drill.slug + '.mp4'}
+                    poster={base + 'assets/drills/' + drill.slug + '.jpg'}
+                    playsinline
+                    muted
+                    autoplay
+                    loop
+                    preload="auto"
+                  ></video>
+                  <div class="drill-preview-plate" hidden>
+                    <span class="drill-preview-meta">{drill.club} · Studio 3D Render</span>
+                  </div>
+                </>
+              ) : (
+                <div class="drill-preview-plate">
+                  <span class="drill-preview-meta">{drill.club} · Studio 3D Render</span>
+                </div>
+              )}
+              <div class="drill-card-scrim"></div>
+              <div class="drill-card-overlay">
+                <div>
+                  <h2 class="drill-card-title">{drill.title}</h2>
+                  <p class="drill-card-focus">{drill.focus}</p>
+                </div>
+                <span class="drill-card-club">{drill.club}</span>
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
+    </section>
+
+    <!-- GLOBAL FLOATING BOTTOM PILL TAB BAR (ONLY 2 TABS + SUBTLE i CREDITS) -->
+    <nav class="bottom-nav-wrap" aria-label="Primary">
+      <div class="bottom-tab-pill glass" role="tablist">
+        <button
+          type="button"
+          class={'tab-btn' + (initialTab === 'swing' ? ' is-active' : '')}
+          role="tab"
+          data-tab-btn="swing"
+          aria-selected={initialTab === 'swing' ? 'true' : 'false'}
+        >
+          Swing
+        </button>
+        <button
+          type="button"
+          class={'tab-btn' + (initialTab === 'drills' ? ' is-active' : '')}
+          role="tab"
+          data-tab-btn="drills"
+          aria-selected={initialTab === 'drills' ? 'true' : 'false'}
+        >
+          Drills
+        </button>
+      </div>
+      <button type="button" id="btn-credits" class="info-btn glass" aria-label="3D Model Credits">i</button>
+    </nav>
+
+    <!-- STUDIO GRIP CLOSE-UP OVERLAY -->
+    <div id="grip-overlay" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="grip-title" hidden>
+      <div class="sheet-panel">
+        <div class="sheet-head">
+          <div>
+            <h2 id="grip-title" class="sheet-title">Grip Close-Up</h2>
+            <p id="grip-subtitle" class="sheet-sub">Interlock Grip</p>
+          </div>
+          <button type="button" id="btn-grip-close" class="sheet-close-btn" aria-label="Close grip overlay">×</button>
+        </div>
+
+        <div class="grip-segmented" role="group" aria-label="Grip style">
+          <button type="button" class="grip-seg-btn is-active" data-grip-id="interlock" aria-pressed="true">Full Swing</button>
+          <button type="button" class="grip-seg-btn" data-grip-id="reverseOverlap" aria-pressed="false">Putter</button>
+        </div>
+
+        <div id="grip-media-wrap" class="grip-media-wrap"></div>
+
+        <div class="grip-cp-row" role="group" aria-label="Finger checkpoints">
+          <button type="button" class="grip-cp-btn is-active" data-grip-cp="0" aria-pressed="true">1. Lead Heel Pad</button>
+          <button type="button" class="grip-cp-btn" data-grip-cp="1" aria-pressed="false">2. Pinky Interlock</button>
+          <button type="button" class="grip-cp-btn" data-grip-cp="2" aria-pressed="false">3. Matched Vs</button>
+        </div>
+
+        <div id="grip-cue-text" class="grip-cue-card">
+          Run the handle diagonally across your lead fingers, locked beneath the heel pad.
+        </div>
+      </div>
+    </div>
+
+    <!-- DRILL DETAIL BOTTOM SHEET (ZERO 2D SVGs) -->
+    <div id="drill-sheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="drill-sheet-title" hidden>
+      <div class="sheet-panel">
+        <div class="sheet-head">
+          <div>
+            <h2 id="drill-sheet-title" class="sheet-title">Putting Gate</h2>
+            <p id="drill-sheet-focus" class="sheet-sub">Start line · Putter</p>
+          </div>
+          <button type="button" id="btn-drill-close" class="sheet-close-btn" aria-label="Close drill sheet">×</button>
+        </div>
+
+        <div id="drill-sheet-media" class="sheet-media"></div>
+        <p id="drill-sheet-cue" class="sheet-cue"></p>
+        <ul id="drill-sheet-cps" class="sheet-cps"></ul>
+
+        <div class="sheet-rep-bar">
+          <span class="sheet-rep-label">Rep Goal</span>
+          <span id="drill-sheet-rep" class="sheet-rep-value"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CC-BY 3D MODEL CREDITS SHEET -->
+    <div id="credits-sheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="credits-title" hidden>
+      <div class="sheet-panel">
+        <div class="sheet-head">
+          <div>
+            <h2 id="credits-title" class="sheet-title">3D Asset Credits</h2>
+            <p class="sheet-sub">Beginner's Tee V4 Studio</p>
+          </div>
+          <button type="button" id="btn-credits-close" class="sheet-close-btn" aria-label="Close credits">×</button>
+        </div>
+
+        <ul class="credits-list">
+          {CREDITS.map((item) => (
+            <li class="credit-row">
+              <div class="credit-role">{item.role}</div>
+              <div class="credit-main">
+                {item.url ? (
+                  <a class="credit-link" href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
+                ) : (
+                  <span>{item.title}</span>
+                )}
+                {' by '}
+                <strong>{item.author}</strong>{' '}
+                <span class="credit-license">({item.license})</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import { initV4Studio } from '../v4/app';
+    initV4Studio();
+  </script>
+</body>
+</html>
