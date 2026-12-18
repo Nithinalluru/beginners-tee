@@ -30,7 +30,7 @@ export const SECONDS_PRESETS: TempoPreset[] = [
   full('relaxed', 'Relaxed', 1.0),
 ];
 /** Putting rhythm: back and through take the same time (1:1), about 0.6 s each. */
-export const PUTTING_PRESET: TempoPreset = { id: 'putting', label: 'Putting', backS: 0.6, downS: 0.6, kind: 'putt', hint: '0.60s back · 0.60s thru' };
+export const PUTTING_PRESET: TempoPreset = { id: 'putting', label: 'Putting', backS: 0.6, downS: 0.6, kind: 'putt', hint: '0.60s back · 0.60s through' };
 export const DEFAULT_PRESET_ID = 'easy';
 export const presetById = (id: string): TempoPreset | undefined => [...SECONDS_PRESETS, PUTTING_PRESET].find((p) => p.id === id);
 

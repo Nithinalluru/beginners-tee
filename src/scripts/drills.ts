@@ -74,7 +74,7 @@ function applyHand(h: Hand) {
     const d = drillById(el.dataset.dg!);
     el.innerHTML = diagramSvg(el.dataset.dg!, h, -1, (d?.name ?? '') + ' setup, ' + (h === 'rh' ? 'right' : 'left') + '-handed');
   });
-  $('dr-sheet-hand').textContent = h.toUpperCase();
+  $('dr-sheet-hand').textContent = h === 'lh' ? 'Left' : 'Right';
   renderMisses();
   if (state.open) renderDetail();
 }
@@ -165,6 +165,9 @@ function renderDetail() {
   $('dr-step-cap').textContent = fillHand(d.setup[state.step] ?? d.setup[0], h);
   $('dr-sheet-title').textContent = d.name;
   $('dr-sheet-tag').textContent = d.tagline;
+  const plainEl = $('dr-sheet-plain');
+  plainEl.textContent = d.plain ?? '';
+  plainEl.hidden = !d.plain;
   const meta = $('dr-sheet-meta');
   meta.replaceChildren();
   const card = document.querySelector<HTMLElement>('.dr-card[data-id="' + d.id + '"] .dr-props');

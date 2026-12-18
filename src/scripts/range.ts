@@ -98,7 +98,7 @@ function safeHref(h: string | undefined, fallback: string): string {
 }
 
 function miniTarget(clubId: ClubId | null): string {
-  const poster = clubId ? withBase('/posters/' + clubId + '-setup-' + hand() + '.jpg') : '';
+  const poster = clubId ? withBase('/posters/thumbs/' + clubId + '-setup-' + hand() + '.jpg') : '';
   return poster;
 }
 
@@ -321,7 +321,7 @@ function renderStats() {
   const k = $('#rg-kpis')!; k.replaceChildren();
   k.append(kpi(String(m.shots), m.shots === 1 ? 'ball' : 'balls'),
     kpi(m.insidePct === null ? '—' : m.insidePct + '%', 'inside target'),
-    kpi(m.purePct === null ? '—' : m.purePct + '%', 'pure strikes'),
+    kpi(m.purePct === null ? '—' : m.purePct + '%', 'clean hits'),
     kpi(String(m.sessions), m.sessions === 1 ? 'session' : 'sessions'));
 
   // contact mix
@@ -376,7 +376,7 @@ function renderStats() {
   // trend
   const spark = $<SVGSVGElement>('#rg-spark')!; spark.replaceChildren();
   const pts = trend(store.sessions, filter, 10);
-  const metric = pts.length && pts.every((p) => p.metric === 'pure') ? 'pure strikes' : 'inside target';
+  const metric = pts.length && pts.every((p) => p.metric === 'pure') ? 'clean hits' : 'inside target';
   $('#rg-trend-h')!.textContent = 'Trend · ' + metric + ' · last ' + Math.max(pts.length, 1) + (pts.length === 1 ? ' session' : ' sessions');
   const L = 42, R = 310, T = 10, B = 76;
   for (const v of [0, 50, 100]) {
@@ -413,7 +413,7 @@ function renderHistory() {
     main.append(d, meta);
     const nums = document.createElement('div'); nums.className = 'rg-hist-nums';
     const mk = (v: string, l: string) => { const w = document.createElement('span'); const b = document.createElement('b'); b.className = 'num'; b.textContent = v; const sm = document.createElement('small'); sm.textContent = l; w.append(b, sm); return w; };
-    nums.append(mk(m.purePct === null ? '—' : m.purePct + '%', 'pure'), mk(m.insidePct === null ? '—' : m.insidePct + '%', 'on target'));
+    nums.append(mk(m.purePct === null ? '—' : m.purePct + '%', 'clean hits'), mk(m.insidePct === null ? '—' : m.insidePct + '%', 'on target'));
     const del = document.createElement('button'); del.type = 'button'; del.className = 'rg-rm rg-hist-del'; del.setAttribute('aria-label', 'Delete session from ' + formatET(s.endedAt));
     const sv = document.createElementNS(SVGNS, 'svg'); sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('aria-hidden', 'true');
     const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', 'M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v6M14 11v6'); sv.appendChild(p); del.appendChild(sv);
@@ -510,14 +510,31 @@ function expose() {
   window.__rg = { ready: true, state: { sessions: store.sessions.length, active: store.active ? store.active.shots.length : null, club, filter, migrated } };
 }
 
+/* ------------------------------------------------------------------ Global Right / Left handedness (bt.v3.hand) */
+function syncHandToggle() {
+  const h = hand();
+  document.querySelectorAll<HTMLButtonElement>('.rg-hand-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hand === h)));
+}
+function bindHandToggle() {
+  document.querySelectorAll<HTMLButtonElement>('.rg-hand-btn').forEach((b) => b.addEventListener('click', () => {
+    const h = b.dataset.hand === 'lh' ? 'lh' : 'rh';
+    if (h === hand()) return;
+    lsSet('bt.v3.hand', h);
+    syncHandToggle();
+    renderToday();
+  }));
+  syncHandToggle();
+}
+
 function init() {
-  buildSegs(); buildFilter(); bindLogger(); bindData(); bindCheat();
+  buildSegs(); buildFilter(); bindLogger(); bindData(); bindCheat(); bindHandToggle();
   renderLogger(); renderAll();
   if (migrated) setStatus('Imported ' + migrated + ' older ' + (migrated === 1 ? 'session' : 'sessions'));
   window.addEventListener('bt-today', renderToday);
   window.addEventListener('storage', (e) => {
     if (e.key === 'bt.v3.today') renderToday();
     if (e.key === 'bt.v3.sessions') { store = loadStore(kv).store; renderLogger(); renderAll(); }
+    if (e.key === 'bt.v3.hand') { syncHandToggle(); renderToday(); }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) renderToday(); });
   document.documentElement.dataset.range = 'ready';

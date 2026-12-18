@@ -19,7 +19,7 @@ export const isClub = (v: unknown): v is ClubId => typeof v === 'string' && CLUB
 
 export type Contact = 'pure' | 'thin' | 'fat' | 'heel' | 'toe' | 'topped' | 'shank';
 export const CONTACTS: { id: Contact; label: string }[] = [
-  { id: 'pure', label: 'Pure' }, { id: 'thin', label: 'Thin' }, { id: 'fat', label: 'Fat' }, { id: 'heel', label: 'Heel' },
+  { id: 'pure', label: 'Clean hit' }, { id: 'thin', label: 'Thin' }, { id: 'fat', label: 'Fat' }, { id: 'heel', label: 'Heel' },
   { id: 'toe', label: 'Toe' }, { id: 'topped', label: 'Topped' }, { id: 'shank', label: 'Shank' },
 ];
 const isContact = (v: unknown): v is Contact => typeof v === 'string' && CONTACTS.some((c) => c.id === v);

@@ -39,6 +39,8 @@ export type Stroke = 'full' | 'three-quarter' | 'half' | 'chip' | 'putt';
 export interface Drill {
   id: string;
   name: string;
+  /** Optional plain-English decode of a jargon drill name (V3.2, Sam §9.3.4). */
+  plain?: string;
   /** One-line plain-English promise, ≤ 15 words. */
   tagline: string;
   cats: DrillCat[];
@@ -97,7 +99,7 @@ export const DRILLS: Drill[] = [
     preview: { stroke: 'full', showFault: 'slice', camera: 'dtl' }, demo: { club: 'iron7', face: 0, path: 2 },
   },
   {
-    id: 'step-through', name: 'Step-Through Compression', tagline: 'Walk through the shot to move weight forward.',
+    id: 'step-through', name: 'Step-Through Compression', plain: 'Step toward target to hit ball first', tagline: 'Walk through the shot to move weight forward.',
     cats: ['weight', 'contact'], level: 2, minutes: 10, reps: 12, repUnit: 'swings', club: 'iron7', props: [],
     fixes: ['fat', 'thin'], fixesLabel: 'Fixes: hanging back',
     feel: 'Walk toward the target as the ball leaves.', real: 'Pressure moves to the {lead} foot before impact.',
@@ -106,7 +108,7 @@ export const DRILLS: Drill[] = [
     preview: { stroke: 'full', showFault: 'fat', camera: 'face-on' }, demo: { club: 'iron7', face: 0, path: 0 },
   },
   {
-    id: 'nine-to-three', name: '9-to-3 L-to-L', tagline: 'A small, repeatable swing that builds solid contact.',
+    id: 'nine-to-three', name: '9-to-3 L-to-L', plain: 'Half swing — hip-to-hip clock drill', tagline: 'A small, repeatable swing that builds solid contact.',
     cats: ['contact', 'tempo'], level: 1, minutes: 10, reps: 20, repUnit: 'swings', club: 'iron7', props: [],
     fixes: ['thin', 'fat'], fixesLabel: 'Fixes: inconsistent contact',
     feel: 'Make an L back and an L through.', real: 'Hands lead the clubhead at impact.',

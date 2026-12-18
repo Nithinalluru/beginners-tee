@@ -215,3 +215,6 @@
   .fx-swap { left: auto; right: 24px; bottom: 24px; width: 400px; border-radius: var(--r-3); }
   .fx-toast { left: auto; right: 424px; bottom: 24px; transform: none; }
 }
+
+/* V3.2: keep "Right-handed" / "Left-handed" whole (no break after the hyphen) */
+#fx-dp-badge { white-space: nowrap; }

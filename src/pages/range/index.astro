@@ -26,7 +26,13 @@ const glossOk = (id: string | null) => (id && termById(id) ? id : null);
   <div class="rg" id="rg">
     <header class="rg-head">
       <h1 class="rg-title">Range</h1>
-      <a class="rg-head-link" href="#cheat-card">First-round cheat card</a>
+      <div class="rg-head-tools">
+        <div class="rg-hand" role="group" aria-label="Handedness">
+          <button type="button" class="rg-hand-btn" data-hand="rh" aria-pressed="true">Right</button>
+          <button type="button" class="rg-hand-btn" data-hand="lh" aria-pressed="false">Left</button>
+        </div>
+        <a class="rg-head-link" href="#cheat-card">First-round cheat card</a>
+      </div>
     </header>
 
     <div class="rg-grid">

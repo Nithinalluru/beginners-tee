@@ -93,6 +93,7 @@ const PRESETS = [...SECONDS_PRESETS, PUTTING_PRESET];
                 <span class="dr-card-dg" data-dg={d.id} set:html={diagramSvg(d.id, 'rh', -1, d.name + ' setup')} />
                 <span class="dr-card-body">
                   <span class="dr-card-name">{d.name}{d.isNew && <span class="dr-new">New</span>}</span>
+                  {d.plain && <span class="dr-card-plain">{d.plain}</span>}
                   <span class="dr-card-tag">{d.tagline}</span>
                   <span class="dr-props">
                     {d.props.length === 0 && <span class="dr-prop"><Fragment set:html={noPropIcon()} />No props</span>}
@@ -120,7 +121,7 @@ const PRESETS = [...SECONDS_PRESETS, PUTTING_PRESET];
   <dialog class="dr-sheet" id="dr-sheet" aria-labelledby="dr-sheet-title">
     <div class="dr-sheet-in">
       <div class="dr-sheet-bar">
-        <span class="dr-sheet-hand num" id="dr-sheet-hand">RH</span>
+        <span class="dr-sheet-hand num" id="dr-sheet-hand">Right</span>
         <button type="button" class="dr-close" id="dr-close" aria-label="Close drill">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
@@ -133,6 +134,7 @@ const PRESETS = [...SECONDS_PRESETS, PUTTING_PRESET];
         </div>
         <div class="dr-sheet-info">
           <h2 class="dr-sheet-title" id="dr-sheet-title" tabindex="-1"></h2>
+          <p class="dr-sheet-plain" id="dr-sheet-plain" hidden></p>
           <p class="dr-sheet-tag" id="dr-sheet-tag"></p>
           <div class="dr-sheet-meta" id="dr-sheet-meta"></div>
 

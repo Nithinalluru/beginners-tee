@@ -146,7 +146,7 @@ function drawDPlane(missIn: ShotInput, fixIn: ShotInput | null) {
   svg.append(svgEl('circle', { cx: ox, cy: oy, r: 5.5, class: 'fx-dp-ball' }));
   $('fx-dp-ftt').textContent = d.faceToTargetLabel.replace('Face to target ', '');
   $('fx-dp-ftp').textContent = d.faceToPathLabel.replace('Face to path ', '');
-  $('fx-dp-badge').textContent = d.badge;
+  $('fx-dp-badge').textContent = d.hand === 'lh' ? 'Left-handed' : 'Right-handed';
 }
 
 // ------------------------------------------------------------------ plain-English flight readout
