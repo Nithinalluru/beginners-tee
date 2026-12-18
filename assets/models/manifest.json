@@ -1,0 +1,327 @@
+{
+  "ready": true,
+  "version": "4.0",
+  "character": {
+    "file": "remy_golf_v4.glb",
+    "armatureName": "RemyArmature",
+    "armatureScale": 0.004491,
+    "normalizedHeightMeters": 1.78,
+    "rightHandBone": "mixamorig:RightHand",
+    "leftHandBone": "mixamorig:LeftHand",
+    "dracoCompressed": true,
+    "textureFormat": "WEBP"
+  },
+  "clubs": {
+    "coordinateConvention": {
+      "space": "glTF / Three.js right-handed Y-up",
+      "origin": "Grip hand-socket on shaft centerline, 0.18 m below butt cap",
+      "shaftButtDirection": "+Y (butt cap at y = +0.18 m, clubhead/sole at y = -(length - 0.18) m)",
+      "clubfaceNormal": "+Z (target direction)",
+      "toeDirection": "-X (right-handed club: cross(+Y, -X) = +Z)"
+    },
+    "dracoCompressed": true,
+    "assets": {
+      "driver": {
+        "file": "driver.glb",
+        "lengthMeters": 1.14,
+        "gripSocketFromButtMeters": 0.18
+      },
+      "iron": {
+        "file": "iron.glb",
+        "lengthMeters": 0.91,
+        "gripSocketFromButtMeters": 0.18
+      },
+      "putter": {
+        "file": "putter.glb",
+        "lengthMeters": 0.88,
+        "gripSocketFromButtMeters": 0.18
+      }
+    }
+  },
+  "animations": {
+    "Drive": {
+      "club": "driver",
+      "fps": 60,
+      "frames": 351,
+      "duration_sec": 5.8667,
+      "checkpoints": {
+        "setup": {
+          "frame": 5,
+          "normalized": 0.0114,
+          "time_sec": 0.0669,
+          "rhand_z_m": 0.6537
+        },
+        "top": {
+          "frame": 56,
+          "normalized": 0.1567,
+          "time_sec": 0.9193,
+          "rhand_z_m": 1.5201
+        },
+        "impact": {
+          "frame": 72,
+          "normalized": 0.2023,
+          "time_sec": 1.1868,
+          "rhand_z_m": 0.7158
+        },
+        "finish": {
+          "frame": 92,
+          "normalized": 0.2593,
+          "time_sec": 1.5212,
+          "rhand_z_m": 1.6363
+        }
+      },
+      "address_head_z_m": 0.0353,
+      "club_local_blender_rigid": {
+        "position": [
+          0.00113,
+          0.12273,
+          0.01084
+        ],
+        "quaternion_wxyz": [
+          0.36693,
+          -0.309132,
+          -0.459962,
+          0.747152
+        ]
+      },
+      "club_local_threejs_rigid": {
+        "note": "Attach to mixamorig:RightHand. Because RemyArmature has scale 0.004491, either compensate child scale by bone_child_scale_compensation (and use bone_child_position_raw) OR compute world-space bone rigid matrix (translation + quaternion, scale=1) and apply position_m + quaternion_xyzw.",
+        "position_m": [
+          0.00113,
+          0.12273,
+          0.01084
+        ],
+        "quaternion_xyzw": [
+          0.040869,
+          0.203074,
+          0.853558,
+          0.478048
+        ],
+        "euler_xyz_rad": [
+          0.39929,
+          0.12471,
+          2.14578
+        ],
+        "bone_child_scale_compensation": 222.6564,
+        "bone_child_position_raw": [
+          0.2519,
+          27.3267,
+          2.4139
+        ]
+      }
+    },
+    "Chip": {
+      "club": "iron",
+      "fps": 60,
+      "frames": 765,
+      "duration_sec": 12.7667,
+      "checkpoints": {
+        "setup": {
+          "frame": 277,
+          "normalized": 0.3608,
+          "time_sec": 4.6062,
+          "rhand_z_m": 0.7162
+        },
+        "top": {
+          "frame": 353,
+          "normalized": 0.4601,
+          "time_sec": 5.874,
+          "rhand_z_m": 1.0665
+        },
+        "impact": {
+          "frame": 398,
+          "normalized": 0.519,
+          "time_sec": 6.6259,
+          "rhand_z_m": 0.7815
+        },
+        "finish": {
+          "frame": 438,
+          "normalized": 0.5712,
+          "time_sec": 7.2923,
+          "rhand_z_m": 0.8068
+        }
+      },
+      "address_head_z_m": 0.016,
+      "club_local_blender_rigid": {
+        "position": [
+          -0.00032,
+          0.1218,
+          0.01133
+        ],
+        "quaternion_wxyz": [
+          0.067632,
+          -0.215291,
+          -0.660084,
+          0.716495
+        ]
+      },
+      "club_local_threejs_rigid": {
+        "note": "Attach to mixamorig:RightHand. Because RemyArmature has scale 0.004491, either compensate child scale by bone_child_scale_compensation (and use bone_child_position_raw) OR compute world-space bone rigid matrix (translation + quaternion, scale=1) and apply position_m + quaternion_xyzw.",
+        "position_m": [
+          -0.00032,
+          0.1218,
+          0.01133
+        ],
+        "quaternion_xyzw": [
+          -0.10441,
+          0.039889,
+          0.973388,
+          0.200057
+        ],
+        "euler_xyz_rad": [
+          0.03678,
+          0.22102,
+          2.74027
+        ],
+        "bone_child_scale_compensation": 222.6564,
+        "bone_child_position_raw": [
+          -0.0719,
+          27.1194,
+          2.5225
+        ]
+      }
+    },
+    "Putt": {
+      "club": "putter",
+      "fps": 60,
+      "frames": 202,
+      "duration_sec": 3.3833,
+      "checkpoints": {
+        "setup": {
+          "frame": 19,
+          "normalized": 0.0891,
+          "time_sec": 0.3015,
+          "rhand_z_m": 0.5698
+        },
+        "top": {
+          "frame": 61,
+          "normalized": 0.297,
+          "time_sec": 1.0048,
+          "rhand_z_m": 0.6553
+        },
+        "impact": {
+          "frame": 79,
+          "normalized": 0.3861,
+          "time_sec": 1.3063,
+          "rhand_z_m": 0.5842
+        },
+        "finish": {
+          "frame": 127,
+          "normalized": 0.6238,
+          "time_sec": 2.1105,
+          "rhand_z_m": 0.8254
+        }
+      },
+      "address_head_z_m": 0.012,
+      "club_local_blender_rigid": {
+        "position": [
+          -0.00021,
+          0.12088,
+          0.01179
+        ],
+        "quaternion_wxyz": [
+          0.288948,
+          -0.33564,
+          -0.544575,
+          0.712245
+        ]
+      },
+      "club_local_threejs_rigid": {
+        "note": "Attach to mixamorig:RightHand. Because RemyArmature has scale 0.004491, either compensate child scale by bone_child_scale_compensation (and use bone_child_position_raw) OR compute world-space bone rigid matrix (translation + quaternion, scale=1) and apply position_m + quaternion_xyzw.",
+        "position_m": [
+          -0.00021,
+          0.12088,
+          0.01179
+        ],
+        "quaternion_xyzw": [
+          -0.033017,
+          0.118561,
+          0.888706,
+          0.44165
+        ],
+        "euler_xyz_rad": [
+          0.1851,
+          0.16415,
+          2.23444
+        ],
+        "bone_child_scale_compensation": 222.6564,
+        "bone_child_position_raw": [
+          -0.0463,
+          26.9149,
+          2.6257
+        ]
+      }
+    },
+    "Setup": {
+      "club": "driver",
+      "fps": 60,
+      "frames": 708,
+      "duration_sec": 11.8167,
+      "checkpoints": {
+        "setup": {
+          "frame": 1,
+          "normalized": 0,
+          "time_sec": 0,
+          "rhand_z_m": 0.7073
+        },
+        "top": {
+          "frame": 133,
+          "normalized": 0.1864,
+          "time_sec": 2.2026,
+          "rhand_z_m": 0.9529
+        },
+        "impact": {
+          "frame": 353,
+          "normalized": 0.4972,
+          "time_sec": 5.8753,
+          "rhand_z_m": 0.6138
+        },
+        "finish": {
+          "frame": 680,
+          "normalized": 0.959,
+          "time_sec": 11.3322,
+          "rhand_z_m": 0.5641
+        }
+      },
+      "address_head_z_m": 0.0353,
+      "club_local_blender_rigid": {
+        "position": [
+          0.00118,
+          0.11645,
+          0.01288
+        ],
+        "quaternion_wxyz": [
+          0.323228,
+          -0.498584,
+          -0.563732,
+          0.57371
+        ]
+      },
+      "club_local_threejs_rigid": {
+        "note": "Attach to mixamorig:RightHand. Because RemyArmature has scale 0.004491, either compensate child scale by bone_child_scale_compensation (and use bone_child_position_raw) OR compute world-space bone rigid matrix (translation + quaternion, scale=1) and apply position_m + quaternion_xyzw.",
+        "position_m": [
+          0.00118,
+          0.11645,
+          0.01288
+        ],
+        "quaternion_xyzw": [
+          -0.123996,
+          0.007056,
+          0.804293,
+          0.581109
+        ],
+        "euler_xyz_rad": [
+          -0.13614,
+          0.20918,
+          1.87593
+        ],
+        "bone_child_scale_compensation": 222.6564,
+        "bone_child_position_raw": [
+          0.2634,
+          25.9274,
+          2.8684
+        ]
+      }
+    }
+  }
+}
