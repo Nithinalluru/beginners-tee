@@ -1,10 +1,10 @@
 {
   "interlock": {
-    "video": null,
-    "poster": null
+    "video": "grip-interlock.mp4",
+    "poster": "grip-interlock.png"
   },
   "reverseOverlap": {
-    "video": null,
-    "poster": null
+    "video": "grip-putter.mp4",
+    "poster": "grip-putter.png"
   }
 }

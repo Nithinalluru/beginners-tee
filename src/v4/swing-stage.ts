@@ -3,34 +3,121 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
-import { CLUBS, type CameraView, type ClubId } from './data';
+import { CLUBS, type CameraView, type CheckpointId, type ClubId } from './data';
 
-interface ModelsManifest {
-  ready: boolean;
-  character?: string | null;
-  clubs?: Partial<Record<ClubId, string>>;
-  clips?: Partial<Record<ClubId, string>>;
+interface ManifestCheckpoint {
+  frame: number;
+  normalized: number;
+  time_sec: number;
+  rhand_z_m?: number;
+}
+
+interface ManifestClubLocalThreejs {
+  position_m: [number, number, number];
+  quaternion_xyzw: [number, number, number, number];
+  euler_xyz_rad?: [number, number, number];
+  bone_child_scale_compensation: number;
+  bone_child_position_raw: [number, number, number];
+}
+
+interface ManifestAnimationEntry {
+  club: ClubId;
+  fps: number;
+  frames: number;
+  duration_sec: number;
+  checkpoints: Record<CheckpointId, ManifestCheckpoint>;
+  address_head_z_m?: number;
+  club_local_threejs_rigid: ManifestClubLocalThreejs;
+}
+
+interface ModelsManifestV4 {
+  ready?: boolean;
+  version?: string;
+  character?: {
+    file: string;
+    armatureName?: string;
+    armatureScale?: number;
+    normalizedHeightMeters?: number;
+    rightHandBone?: string;
+    leftHandBone?: string;
+  };
+  clubs?: {
+    assets?: Partial<
+      Record<ClubId, { file: string; lengthMeters: number; gripSocketFromButtMeters: number }>
+    >;
+  };
+  animations?: Record<string, ManifestAnimationEntry>;
+}
+
+interface SwingWindow {
+  startNorm: number;
+  endNorm: number;
+  durationSec: number;
+  checkpoints: Record<CheckpointId, number>;
+}
+
+interface ClubRootPose {
+  posX: number;
+  posY: number;
+  posZ: number;
+  rotY: number;
+}
+
+interface ImpactTarget {
+  x: number;
+  y: number;
+  z: number;
+  dirX: number;
+  dirZ: number;
 }
 
 export interface SwingStageCallbacks {
   onProgress?: (t: number) => void;
   onPlayStateChange?: (playing: boolean) => void;
+  onCheckpointsChange?: (checkpoints: Record<CheckpointId, number>) => void;
 }
 
-const CAMERA_PRESETS: Record<CameraView, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
-  face: {
-    pos: new THREE.Vector3(0.08, 1.04, 2.82),
-    target: new THREE.Vector3(0.06, 0.56, -0.15),
-  },
-  dtl: {
-    pos: new THREE.Vector3(-2.55, 1.06, 0.36),
-    target: new THREE.Vector3(0.24, 0.44, 0.02),
-  },
-  orbit: {
-    pos: new THREE.Vector3(1.52, 1.44, 2.08),
-    target: new THREE.Vector3(0.06, 0.42, 0.0),
-  },
+const DEFAULT_CHECKPOINTS: Record<CheckpointId, number> = {
+  setup: 0.0,
+  top: 0.36,
+  impact: 0.68,
+  finish: 1.0,
 };
+
+const CLUB_ANIM_KEYS: Record<ClubId, string> = {
+  driver: 'Drive',
+  iron: 'Chip',
+  putter: 'Putt',
+};
+
+function getCameraPreset(
+  view: CameraView,
+  isPortrait: boolean,
+): { pos: THREE.Vector3; target: THREE.Vector3 } {
+  // Remy is centered at (0, 0..1.78, 0) facing +Z, hitting toward +X (right-handed).
+  // Lower target Y slightly so shoes + ball clear the bottom scrubber dock & tab bar with generous margin.
+  const ty = isPortrait ? 0.78 : 0.66;
+
+  if (view === 'face') {
+    const dist = isPortrait ? 4.55 : 4.45;
+    return {
+      pos: new THREE.Vector3(0.02, isPortrait ? 1.04 : 1.08, dist),
+      target: new THREE.Vector3(0.02, ty, 0.04),
+    };
+  }
+  if (view === 'dtl') {
+    const dist = isPortrait ? 4.75 : 4.35;
+    return {
+      pos: new THREE.Vector3(-dist, isPortrait ? 1.14 : 1.12, 0.28),
+      target: new THREE.Vector3(-0.08, ty, 0.24),
+    };
+  }
+  const distScale = isPortrait ? 1.24 : 1.18;
+  return {
+    pos: new THREE.Vector3(2.35 * distScale, isPortrait ? 1.48 : 1.42, 2.95 * distScale),
+    target: new THREE.Vector3(0.02, ty, 0.06),
+  };
+}
 
 function createStripedTurfTextures(): { map: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture } {
   const size = 1024;
@@ -42,7 +129,7 @@ function createStripedTurfTextures(): { map: THREE.CanvasTexture; bumpMap: THREE
   const stripes = 14;
   const stripeW = size / stripes;
   for (let i = 0; i < stripes; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#2b5b37' : '#346b42';
+    ctx.fillStyle = i % 2 === 0 ? '#2e6b3d' : '#397c49';
     ctx.fillRect(i * stripeW, 0, stripeW + 1, size);
   }
 
@@ -61,9 +148,9 @@ function createStripedTurfTextures(): { map: THREE.CanvasTexture; bumpMap: THREE
   }
   ctx.putImageData(img, 0, 0);
 
-  const grad = ctx.createRadialGradient(size * 0.5, size * 0.5, size * 0.24, size * 0.5, size * 0.5, size * 0.5);
+  const grad = ctx.createRadialGradient(size * 0.5, size * 0.5, size * 0.30, size * 0.5, size * 0.5, size * 0.5);
   grad.addColorStop(0, 'rgba(0,0,0,0)');
-  grad.addColorStop(1, 'rgba(6,14,10,0.38)');
+  grad.addColorStop(1, 'rgba(12,30,18,0.28)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
@@ -125,14 +212,14 @@ function createBallDimpleTexture(): THREE.CanvasTexture {
 }
 
 function createStudioBackdropMesh(): THREE.Mesh {
-  const geo = new THREE.SphereGeometry(28, 32, 24);
+  const geo = new THREE.SphereGeometry(32, 32, 24);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      uTop: { value: new THREE.Color('#090d0b') },
-      uMid: { value: new THREE.Color('#17231e') },
-      uBottom: { value: new THREE.Color('#0a0e0c') },
+      uTop: { value: new THREE.Color('#b6d0e8') },
+      uMid: { value: new THREE.Color('#e6efec') },
+      uBottom: { value: new THREE.Color('#8da38e') },
     },
     vertexShader: [
       'varying vec3 vWorldPos;',
@@ -150,8 +237,8 @@ function createStudioBackdropMesh(): THREE.Mesh {
       'void main() {',
       '  float h = normalize(vWorldPos).y;',
       '  vec3 col = h >= 0.0',
-      '    ? mix(uMid, uTop, pow(clamp(h, 0.0, 1.0), 0.65))',
-      '    : mix(uMid, uBottom, pow(clamp(-h, 0.0, 1.0), 0.5));',
+      '    ? mix(uMid, uTop, pow(clamp(h, 0.0, 1.0), 0.72))',
+      '    : mix(uMid, uBottom, pow(clamp(-h, 0.0, 1.0), 0.55));',
       '  gl_FragColor = vec4(col, 1.0);',
       '}',
     ].join('\n'),
@@ -249,6 +336,68 @@ function buildProceduralClub(clubId: ClubId): THREE.Group {
   return root;
 }
 
+function findBoneByName(root: THREE.Object3D, rawName: string): THREE.Object3D | null {
+  const stripped = rawName.replace(/:/g, '');
+  const direct = root.getObjectByName(rawName) || root.getObjectByName(stripped);
+  if (direct) return direct;
+  let found: THREE.Object3D | null = null;
+  root.traverse((obj) => {
+    if (!found && (obj.name === rawName || obj.name === stripped)) {
+      found = obj;
+    }
+  });
+  return found;
+}
+
+function normalizeMaterialForStudio(mat: THREE.Material): void {
+  const std = mat as THREE.MeshStandardMaterial;
+  if (std.map) {
+    std.map.colorSpace = THREE.SRGBColorSpace;
+  }
+  if (std.emissiveMap) {
+    std.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+  }
+  if ('envMapIntensity' in std && typeof std.envMapIntensity === 'number') {
+    std.envMapIntensity = Math.min(std.envMapIntensity || 1.0, 0.85);
+  }
+  if (std.emissive && !std.emissiveMap) {
+    std.emissive.setRGB(0, 0, 0);
+    std.emissiveIntensity = 0;
+  }
+}
+
+function computeClubHeadLocalCenter(clubScene: THREE.Object3D, lengthMeters: number, gripFromButt: number): THREE.Vector3 {
+  clubScene.updateMatrixWorld(true);
+  const invRoot = new THREE.Matrix4().copy(clubScene.matrixWorld).invert();
+  const thresholdY = -(lengthMeters - gripFromButt) + 0.14;
+  const headBox = new THREE.Box3();
+  const v = new THREE.Vector3();
+  const m = new THREE.Matrix4();
+
+  clubScene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const pos = mesh.geometry.getAttribute('position');
+    if (!pos) return;
+    m.multiplyMatrices(invRoot, mesh.matrixWorld);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m);
+      if (v.y <= thresholdY) {
+        headBox.expandByPoint(v);
+      }
+    }
+  });
+
+  if (!headBox.isEmpty()) {
+    const c = new THREE.Vector3();
+    headBox.getCenter(c);
+    // Offset slightly toward +Z (clubface) by ball radius
+    c.z += 0.022;
+    return c;
+  }
+  return new THREE.Vector3(-0.03, -(lengthMeters - gripFromButt) + 0.025, 0.022);
+}
+
 export class SwingStage {
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
@@ -256,6 +405,7 @@ export class SwingStage {
   private controls: OrbitControls;
   private callbacks: SwingStageCallbacks;
   private base: string;
+  private backdropMesh: THREE.Mesh;
 
   private club: ClubId = 'driver';
   private view: CameraView = 'face';
@@ -270,8 +420,8 @@ export class SwingStage {
   private active = true;
 
   private cameraLerpActive = false;
-  private desiredCamPos = CAMERA_PRESETS.face.pos.clone();
-  private desiredTarget = CAMERA_PRESETS.face.target.clone();
+  private desiredCamPos = new THREE.Vector3();
+  private desiredTarget = new THREE.Vector3();
 
   private ballMesh!: THREE.Mesh;
   private teeMesh!: THREE.Mesh;
@@ -279,7 +429,7 @@ export class SwingStage {
   private putterGateGroup!: THREE.Group;
   private ironDivotRing!: THREE.Mesh;
   private driverArcLine!: THREE.Line;
-  private markerX = CLUBS.driver.ballX;
+  private markerPos = new THREE.Vector3(CLUBS.driver.ballX, 0, CLUBS.driver.ballZ);
 
   private fallbackClubRig = new THREE.Group();
   private proceduralClubs: Record<ClubId, THREE.Group>;
@@ -288,9 +438,15 @@ export class SwingStage {
   private gltfLoader: GLTFLoader;
   private dracoLoader: DRACOLoader;
   private characterRoot: THREE.Object3D | null = null;
+  private handBone: THREE.Object3D | null = null;
   private mixer: THREE.AnimationMixer | null = null;
   private clipActions: Partial<Record<ClubId, THREE.AnimationAction>> = {};
+  private swingWindows: Partial<Record<ClubId, SwingWindow>> = {};
+  private clubRootPoses: Partial<Record<ClubId, ClubRootPose>> = {};
+  private impactTargets: Partial<Record<ClubId, ImpactTarget>> = {};
   private loadedClubs: Partial<Record<ClubId, THREE.Object3D>> = {};
+  private loadedClubScenes: Partial<Record<ClubId, THREE.Object3D>> = {};
+  private clubHeadLocalCenters: Partial<Record<ClubId, THREE.Vector3>> = {};
   private usingBakedGlb = false;
 
   private resizeObserver: ResizeObserver;
@@ -307,32 +463,36 @@ export class SwingStage {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.02;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#0c120f');
-    this.scene.fog = new THREE.Fog('#0a0f0d', 5.2, 12.5);
-    this.scene.add(createStudioBackdropMesh());
+    this.scene.background = new THREE.Color('#dce8e4');
+    this.backdropMesh = createStudioBackdropMesh();
+    this.scene.add(this.backdropMesh);
 
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(1, rect.width || window.innerWidth);
     const h = Math.max(1, rect.height || window.innerHeight);
-    this.camera = new THREE.PerspectiveCamera(w / h < 0.7 ? 45 : 37, w / h, 0.05, 60);
-    this.camera.position.copy(CAMERA_PRESETS.face.pos);
+    const isPortrait = w / h < 0.78;
+    this.camera = new THREE.PerspectiveCamera(isPortrait ? 43 : 35, w / h, 0.05, 60);
+    const initialPreset = getCameraPreset('face', isPortrait);
+    this.camera.position.copy(initialPreset.pos);
+    this.desiredCamPos.copy(initialPreset.pos);
+    this.desiredTarget.copy(initialPreset.target);
     this.renderer.setSize(w, h, false);
 
     this.controls = new OrbitControls(this.camera, canvas);
-    this.controls.target.copy(CAMERA_PRESETS.face.target);
+    this.controls.target.copy(initialPreset.target);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.07;
     this.controls.enablePan = false;
-    this.controls.minDistance = 1.35;
-    this.controls.maxDistance = 5.8;
+    this.controls.minDistance = 1.65;
+    this.controls.maxDistance = 6.8;
     this.controls.minPolarAngle = 0.25;
-    this.controls.maxPolarAngle = 1.46;
+    this.controls.maxPolarAngle = 1.48;
     this.controls.addEventListener('start', () => {
       this.cameraLerpActive = false;
     });
@@ -371,48 +531,44 @@ export class SwingStage {
   }
 
   private setupLights(): void {
-    const key = new THREE.DirectionalLight(0xfff7e8, 2.35);
-    key.position.set(3.2, 5.4, 3.6);
+    const key = new THREE.DirectionalLight(0xfff8eb, 2.25);
+    key.position.set(3.0, 5.8, 3.6);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
     key.shadow.camera.near = 0.5;
     key.shadow.camera.far = 16;
-    const d = 2.8;
+    const d = 2.4;
     key.shadow.camera.left = -d;
     key.shadow.camera.right = d;
     key.shadow.camera.top = d;
     key.shadow.camera.bottom = -d;
-    key.shadow.bias = -0.0004;
-    key.shadow.radius = 3.2;
+    key.shadow.bias = -0.0003;
+    key.shadow.normalBias = 0.014;
+    key.shadow.radius = 2.6;
     this.scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0x9be7c4, 0.72);
-    rim.position.set(-3.4, 2.8, -2.6);
+    const rim = new THREE.DirectionalLight(0xe4f3ff, 0.78);
+    rim.position.set(-3.2, 3.2, -3.0);
     this.scene.add(rim);
 
-    const hemi = new THREE.HemisphereLight(0xd9efe2, 0x16221b, 0.55);
+    const fill = new THREE.DirectionalLight(0xf6faf8, 0.42);
+    fill.position.set(-2.4, 2.0, 3.4);
+    this.scene.add(fill);
+
+    const hemi = new THREE.HemisphereLight(0xf0f7ff, 0x385740, 0.76);
     this.scene.add(hemi);
   }
 
   private setupStageEnvironment(): void {
-    const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(18, 64),
-      new THREE.MeshStandardMaterial({ color: 0x080c0a, roughness: 0.98, metalness: 0.0 }),
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -0.095;
-    floor.receiveShadow = true;
-    this.scene.add(floor);
-
     const { map, bumpMap } = createStripedTurfTextures();
-    const turfRadius = 2.15;
+    const turfRadius = 2.35;
     const turfTop = new THREE.Mesh(
       new THREE.CylinderGeometry(turfRadius, turfRadius, 0.04, 72),
       new THREE.MeshStandardMaterial({
         map,
         bumpMap,
         bumpScale: 0.006,
-        roughness: 0.88,
+        roughness: 0.86,
         metalness: 0.02,
       }),
     );
@@ -421,8 +577,8 @@ export class SwingStage {
     this.scene.add(turfTop);
 
     const bezel = new THREE.Mesh(
-      new THREE.CylinderGeometry(turfRadius + 0.035, turfRadius + 0.06, 0.095, 72),
-      new THREE.MeshStandardMaterial({ color: 0x1d2521, roughness: 0.34, metalness: 0.76 }),
+      new THREE.CylinderGeometry(turfRadius + 0.035, turfRadius + 0.068, 0.096, 72),
+      new THREE.MeshStandardMaterial({ color: 0x222c27, roughness: 0.36, metalness: 0.65 }),
     );
     bezel.position.y = -0.052;
     bezel.receiveShadow = true;
@@ -430,69 +586,39 @@ export class SwingStage {
 
     const rimRing = new THREE.Mesh(
       new THREE.TorusGeometry(turfRadius + 0.036, 0.0035, 12, 96),
-      new THREE.MeshBasicMaterial({ color: 0x3dc47e, transparent: true, opacity: 0.42 }),
+      new THREE.MeshBasicMaterial({ color: 0x3dc47e, transparent: true, opacity: 0.52 }),
     );
     rimRing.rotation.x = Math.PI / 2;
     rimRing.position.y = -0.004;
     this.scene.add(rimRing);
 
-    const rodGroup = new THREE.Group();
-    const rodMat = new THREE.MeshStandardMaterial({ color: 0xd0d7db, roughness: 0.24, metalness: 0.86 });
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 1.32, 16), rodMat);
-    rod.rotation.z = Math.PI / 2;
-    rod.position.set(0.06, 0.006, 0.46);
-    rod.castShadow = true;
-    rodGroup.add(rod);
-
-    const endCapMat = new THREE.MeshStandardMaterial({ color: 0x3bc27d, roughness: 0.35, metalness: 0.3 });
-    for (const sx of [-0.6, 0.72]) {
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.028, 16), endCapMat);
-      cap.rotation.z = Math.PI / 2;
-      cap.position.set(sx, 0.006, 0.46);
-      rodGroup.add(cap);
-    }
-
-    const tickMat = new THREE.MeshBasicMaterial({ color: 0xe6efe9, transparent: true, opacity: 0.38 });
-    const centerTick = new THREE.Mesh(new THREE.PlaneGeometry(0.006, 0.22), tickMat);
-    centerTick.rotation.x = -Math.PI / 2;
-    centerTick.position.set(0.0, 0.002, 0.24);
-    rodGroup.add(centerTick);
-    this.scene.add(rodGroup);
-
     this.markerGroup = new THREE.Group();
     const outerRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.056, 0.066, 48),
-      new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
+      new THREE.RingGeometry(0.052, 0.062, 48),
+      new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
     );
     outerRing.rotation.x = -Math.PI / 2;
-    outerRing.position.y = 0.0025;
+    outerRing.position.y = 0.0028;
     this.markerGroup.add(outerRing);
 
     const innerGlow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.054, 48),
-      new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.14 }),
+      new THREE.CircleGeometry(0.050, 48),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.16 }),
     );
     innerGlow.rotation.x = -Math.PI / 2;
-    innerGlow.position.y = 0.002;
+    innerGlow.position.y = 0.0022;
     this.markerGroup.add(innerGlow);
 
-    const guideTick = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.004, 0.38),
-      new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.48 }),
-    );
-    guideTick.rotation.x = -Math.PI / 2;
-    guideTick.position.set(0, 0.0022, 0.25);
-    this.markerGroup.add(guideTick);
-
-    const teeMat = new THREE.MeshStandardMaterial({ color: 0xefe5ce, roughness: 0.52, metalness: 0.04 });
-    this.teeMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.0022, 0.056, 16), teeMat);
+    const teeMat = new THREE.MeshStandardMaterial({ color: 0xf4ead2, roughness: 0.48, metalness: 0.04 });
+    this.teeMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0022, 1.0, 16), teeMat);
+    this.teeMesh.scale.y = 0.056;
     this.teeMesh.position.y = 0.028;
     this.teeMesh.castShadow = true;
     this.markerGroup.add(this.teeMesh);
 
     this.ironDivotRing = new THREE.Mesh(
       new THREE.RingGeometry(0.024, 0.032, 32),
-      new THREE.MeshBasicMaterial({ color: 0xf4f6f3, transparent: true, opacity: 0.55, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ color: 0xf4f6f3, transparent: true, opacity: 0.65, side: THREE.DoubleSide }),
     );
     this.ironDivotRing.rotation.x = -Math.PI / 2;
     this.ironDivotRing.position.set(0.11, 0.0026, 0);
@@ -508,7 +634,7 @@ export class SwingStage {
     }
     const puttLine = new THREE.Mesh(
       new THREE.PlaneGeometry(0.75, 0.005),
-      new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.5 }),
+      new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.55 }),
     );
     puttLine.rotation.x = -Math.PI / 2;
     puttLine.position.set(0.37, 0.0024, 0);
@@ -524,7 +650,7 @@ export class SwingStage {
     }
     this.driverArcLine = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(arcPts),
-      new THREE.LineBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.48 }),
+      new THREE.LineBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.48 }),
     );
     this.markerGroup.add(this.driverArcLine);
     this.scene.add(this.markerGroup);
@@ -533,11 +659,11 @@ export class SwingStage {
     this.ballMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.02135, 36, 24),
       new THREE.MeshPhysicalMaterial({
-        color: 0xf8f9f6,
-        roughness: 0.2,
+        color: 0xffffff,
+        roughness: 0.18,
         metalness: 0.02,
-        clearcoat: 0.88,
-        clearcoatRoughness: 0.14,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.12,
         bumpMap: dimpleBump,
         bumpScale: 0.0016,
       }),
@@ -549,7 +675,7 @@ export class SwingStage {
     ribbonGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(60 * 3), 3));
     this.arcRibbon = new THREE.Line(
       ribbonGeo,
-      new THREE.LineBasicMaterial({ color: 0x5eeaa0, transparent: true, opacity: 0.34 }),
+      new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.34 }),
     );
     this.scene.add(this.arcRibbon);
   }
@@ -566,9 +692,14 @@ export class SwingStage {
           pmrem.dispose();
           return;
         }
+        texture.mapping = THREE.EquirectangularReflectionMapping;
         const envRT = pmrem.fromEquirectangular(texture);
         this.scene.environment = envRT.texture;
-        this.scene.environmentIntensity = 0.92;
+        this.scene.environmentIntensity = 0.88;
+        this.scene.background = envRT.texture;
+        this.scene.backgroundBlurriness = 0.22;
+        this.scene.backgroundIntensity = 0.96;
+        this.backdropMesh.visible = false;
         texture.dispose();
         pmrem.dispose();
       },
@@ -583,71 +714,304 @@ export class SwingStage {
     try {
       const res = await fetch(this.base + 'assets/models/manifest.json', { cache: 'no-store' });
       if (!res.ok) return;
-      const manifest = (await res.json()) as ModelsManifest;
-      if (!manifest.ready || !manifest.character) return;
+      const manifest = (await res.json()) as ModelsManifestV4;
+      const charFile = manifest.character?.file;
+      if (manifest.ready === false || !charFile) return;
 
-      const charGltf = await this.gltfLoader.loadAsync(this.base + 'assets/models/' + manifest.character);
+      const charGltf = await this.gltfLoader.loadAsync(this.base + 'assets/models/' + charFile);
       if (this.destroyed) return;
 
       this.characterRoot = charGltf.scene;
       this.characterRoot.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-          obj.castShadow = true;
-          obj.receiveShadow = true;
+        const mesh = obj as THREE.Mesh;
+        if (mesh.isMesh) {
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.frustumCulled = false;
+          if (Array.isArray(mesh.material)) {
+            mesh.material.forEach(normalizeMaterialForStudio);
+          } else if (mesh.material) {
+            normalizeMaterialForStudio(mesh.material);
+          }
         }
       });
       this.scene.add(this.characterRoot);
 
+      const animationsMap = manifest.animations || {};
       if (charGltf.animations.length > 0) {
         this.mixer = new THREE.AnimationMixer(this.characterRoot);
-        const clipMap = manifest.clips || {};
         for (const id of ['driver', 'iron', 'putter'] as ClubId[]) {
-          const wanted = clipMap[id];
+          const animKey = CLUB_ANIM_KEYS[id];
+          const animSpec = animationsMap[animKey];
           const found =
-            charGltf.animations.find((c) => wanted && c.name.toLowerCase().includes(wanted.toLowerCase())) ||
+            charGltf.animations.find((c) => c.name === animKey) ||
+            charGltf.animations.find((c) => c.name.toLowerCase().includes(animKey.toLowerCase())) ||
             charGltf.animations[0];
           if (found) {
-            this.clipActions[id] = this.mixer.clipAction(found);
+            const action = this.mixer.clipAction(found);
+            action.setLoop(THREE.LoopRepeat, Infinity);
+            this.clipActions[id] = action;
+
+            const cps = animSpec?.checkpoints;
+            if (cps) {
+              const startNorm = cps.setup.normalized;
+              const endNorm = cps.finish.normalized;
+              const span = Math.max(0.001, endNorm - startNorm);
+              const dur = found.duration || animSpec.duration_sec || 1;
+              this.swingWindows[id] = {
+                startNorm,
+                endNorm,
+                durationSec: Math.max(1.65, span * dur * 1.15),
+                checkpoints: {
+                  setup: 0.0,
+                  top: Math.max(0, Math.min(1, (cps.top.normalized - startNorm) / span)),
+                  impact: Math.max(0, Math.min(1, (cps.impact.normalized - startNorm) / span)),
+                  finish: 1.0,
+                },
+              };
+            }
           }
         }
       }
 
-      const handBone =
-        this.characterRoot.getObjectByName('ClubSocket') ||
-        this.characterRoot.getObjectByName('mixamorigRightHand') ||
-        this.characterRoot;
+      const rawBoneName = manifest.character?.rightHandBone || 'mixamorig:RightHand';
+      this.handBone = findBoneByName(this.characterRoot, rawBoneName) || this.characterRoot;
 
+      const clubAssets = manifest.clubs?.assets || {};
       for (const id of ['driver', 'iron', 'putter'] as ClubId[]) {
-        const file = manifest.clubs?.[id];
-        if (!file) continue;
+        const assetSpec = clubAssets[id];
+        const animSpec = animationsMap[CLUB_ANIM_KEYS[id]];
+        if (!assetSpec?.file) continue;
         try {
-          const clubGltf = await this.gltfLoader.loadAsync(this.base + 'assets/models/' + file);
+          const clubGltf = await this.gltfLoader.loadAsync(this.base + 'assets/models/' + assetSpec.file);
           if (this.destroyed) return;
-          clubGltf.scene.visible = id === this.club;
           clubGltf.scene.traverse((obj) => {
-            if ((obj as THREE.Mesh).isMesh) {
-              obj.castShadow = true;
-              obj.receiveShadow = true;
+            const mesh = obj as THREE.Mesh;
+            if (mesh.isMesh) {
+              mesh.castShadow = true;
+              mesh.receiveShadow = true;
+              mesh.frustumCulled = false;
+              if (Array.isArray(mesh.material)) {
+                mesh.material.forEach(normalizeMaterialForStudio);
+              } else if (mesh.material) {
+                normalizeMaterialForStudio(mesh.material);
+              }
             }
           });
-          handBone.add(clubGltf.scene);
-          this.loadedClubs[id] = clubGltf.scene;
+
+          this.clubHeadLocalCenters[id] = computeClubHeadLocalCenter(
+            clubGltf.scene,
+            assetSpec.lengthMeters,
+            assetSpec.gripSocketFromButtMeters,
+          );
+
+          const socket = new THREE.Group();
+          socket.name = 'ClubSocket_' + id;
+          const rigid = animSpec?.club_local_threejs_rigid;
+          if (rigid) {
+            socket.position.set(
+              rigid.bone_child_position_raw[0],
+              rigid.bone_child_position_raw[1],
+              rigid.bone_child_position_raw[2],
+            );
+            socket.quaternion.set(
+              rigid.quaternion_xyzw[0],
+              rigid.quaternion_xyzw[1],
+              rigid.quaternion_xyzw[2],
+              rigid.quaternion_xyzw[3],
+            );
+            socket.scale.setScalar(rigid.bone_child_scale_compensation);
+          }
+          socket.visible = id === this.club;
+          socket.add(clubGltf.scene);
+          this.handBone.add(socket);
+          this.loadedClubs[id] = socket;
+          this.loadedClubScenes[id] = clubGltf.scene;
         } catch {
-          // Individual club GLB optional until dropped
+          // Individual club GLB optional
         }
       }
+
+      this.calibratePerClubPosesAndImpact(manifest);
 
       this.usingBakedGlb = true;
       this.fallbackClubRig.visible = false;
       this.arcRibbon.visible = false;
       this.activateBakedClub(this.club);
+      this.applyCameraForCurrentView(false);
       this.updateSwingPose(this.progress);
-    } catch {
-      // Studio fallback remains active until baked GLBs land
+      this.callbacks.onCheckpointsChange?.(this.getCheckpoints());
+
+      (window as unknown as Record<string, unknown>).__V4_STAGE_DEBUG__ = {
+        usingBakedGlb: true,
+        handBoneName: this.handBone?.name || null,
+        loadedClubs: Object.keys(this.loadedClubs),
+        clubRootPoses: this.clubRootPoses,
+        impactTargets: this.impactTargets,
+        checkpoints: Object.fromEntries(
+          (['driver', 'iron', 'putter'] as ClubId[]).map((id) => [
+            id,
+            this.swingWindows[id]?.checkpoints || DEFAULT_CHECKPOINTS,
+          ]),
+        ),
+        setCameraViewImmediate: (view: CameraView) => {
+          this.view = view;
+          this.applyCameraForCurrentView(false);
+          this.controls.update();
+          this.renderer.render(this.scene, this.camera);
+        },
+        forceRender: () => {
+          this.controls.update();
+          this.renderer.render(this.scene, this.camera);
+        },
+      };
+    } catch (err) {
+      console.error('[SwingStage] Failed to load baked models:', err);
+    }
+  }
+
+  private calibratePerClubPosesAndImpact(manifest: ModelsManifestV4): void {
+    if (!this.characterRoot || !this.mixer) return;
+    const animationsMap = manifest.animations || {};
+
+    const lShoulder = findBoneByName(this.characterRoot, 'mixamorig:LeftShoulder') ||
+      findBoneByName(this.characterRoot, 'mixamorig:LeftUpLeg');
+    const rShoulder = findBoneByName(this.characterRoot, 'mixamorig:RightShoulder') ||
+      findBoneByName(this.characterRoot, 'mixamorig:RightUpLeg');
+    const hips = findBoneByName(this.characterRoot, 'mixamorig:Hips');
+
+    const up = new THREE.Vector3(0, 1, 0);
+    const pL = new THREE.Vector3();
+    const pR = new THREE.Vector3();
+    const pH = new THREE.Vector3();
+    const shoulderAxis = new THREE.Vector3();
+    const facing = new THREE.Vector3();
+    const toClub = new THREE.Vector3();
+    const headWorld = new THREE.Vector3();
+    const tmpQuat = new THREE.Quaternion();
+    const tmpFace = new THREE.Vector3();
+
+    for (const id of ['driver', 'iron', 'putter'] as ClubId[]) {
+      const action = this.clipActions[id];
+      const animSpec = animationsMap[CLUB_ANIM_KEYS[id]];
+      const clubScene = this.loadedClubScenes[id];
+      const headLocal = this.clubHeadLocalCenters[id];
+      if (!action || !animSpec || !clubScene || !headLocal) continue;
+
+      // Reset root transform before measuring
+      this.characterRoot.position.set(0, 0, 0);
+      this.characterRoot.rotation.set(0, 0, 0);
+
+      for (const a of Object.values(this.clipActions)) a?.stop();
+      for (const [cid, sock] of Object.entries(this.loadedClubs)) {
+        if (sock) sock.visible = cid === id;
+      }
+
+      action.reset();
+      action.play();
+      const clipDur = action.getClip().duration || animSpec.duration_sec || 1;
+      action.time = animSpec.checkpoints.setup.normalized * clipDur;
+      this.mixer.update(0);
+      this.characterRoot.updateMatrixWorld(true);
+
+      // Compute facing direction from shoulder axis + clubhead direction
+      let rotY = 0;
+      if (lShoulder && rShoulder && hips) {
+        lShoulder.getWorldPosition(pL);
+        rShoulder.getWorldPosition(pR);
+        hips.getWorldPosition(pH);
+        headWorld.copy(headLocal).applyMatrix4(clubScene.matrixWorld);
+
+        shoulderAxis.subVectors(pL, pR);
+        shoulderAxis.y = 0;
+        if (shoulderAxis.lengthSq() > 1e-6) {
+          shoulderAxis.normalize();
+          facing.crossVectors(up, shoulderAxis).normalize();
+          toClub.subVectors(headWorld, pH);
+          toClub.y = 0;
+          if (facing.dot(toClub) < 0) {
+            facing.negate();
+          }
+          // Rotate so Remy faces +Z
+          rotY = -Math.atan2(facing.x, facing.z);
+        }
+      }
+
+      this.characterRoot.rotation.set(0, rotY, 0);
+      this.characterRoot.updateMatrixWorld(true);
+
+      // Hide clubs temporarily to measure Remy's exact stance center & sole min.y
+      for (const sock of Object.values(this.loadedClubs)) {
+        if (sock) sock.visible = false;
+      }
+      const remyBox = new THREE.Box3().setFromObject(this.characterRoot);
+      const center = new THREE.Vector3();
+      remyBox.getCenter(center);
+      const posX = -center.x;
+      const posY = isFinite(remyBox.min.y) ? -remyBox.min.y : 0;
+      const posZ = -center.z;
+
+      this.clubRootPoses[id] = { posX, posY, posZ, rotY };
+      this.characterRoot.position.set(posX, posY, posZ);
+
+      // Refine Impact around manifest's impact checkpoint to the exact lowest point of the clubhead arc
+      for (const [cid, sock] of Object.entries(this.loadedClubs)) {
+        if (sock) sock.visible = cid === id;
+      }
+      const win = this.swingWindows[id];
+      const baseImpactNorm = animSpec.checkpoints.impact.normalized;
+      const searchMin = Math.max(animSpec.checkpoints.top.normalized + 0.005, baseImpactNorm - 0.04);
+      const searchMax = Math.min(animSpec.checkpoints.finish.normalized - 0.005, baseImpactNorm + 0.04);
+      let bestNorm = baseImpactNorm;
+      let bestY = Infinity;
+      const steps = 48;
+      for (let s = 0; s <= steps; s++) {
+        const candNorm = searchMin + (s / steps) * (searchMax - searchMin);
+        action.time = candNorm * clipDur;
+        this.mixer.update(0);
+        this.characterRoot.updateMatrixWorld(true);
+        headWorld.copy(headLocal).applyMatrix4(clubScene.matrixWorld);
+        if (headWorld.y < bestY) {
+          bestY = headWorld.y;
+          bestNorm = candNorm;
+        }
+      }
+
+      if (win) {
+        const span = Math.max(0.001, win.endNorm - win.startNorm);
+        win.checkpoints.impact = Math.max(0, Math.min(1, (bestNorm - win.startNorm) / span));
+      }
+
+      action.time = bestNorm * clipDur;
+      this.mixer.update(0);
+      this.characterRoot.updateMatrixWorld(true);
+      headWorld.copy(headLocal).applyMatrix4(clubScene.matrixWorld);
+      clubScene.getWorldQuaternion(tmpQuat);
+      tmpFace.set(0, 0, 1).applyQuaternion(tmpQuat);
+      tmpFace.y = 0;
+      if (tmpFace.lengthSq() < 1e-4) {
+        tmpFace.set(1, 0, 0);
+      } else {
+        tmpFace.normalize();
+      }
+
+      this.impactTargets[id] = {
+        x: headWorld.x,
+        y: Math.max(0.02135, headWorld.y),
+        z: headWorld.z,
+        dirX: tmpFace.x,
+        dirZ: tmpFace.z,
+      };
     }
   }
 
   private activateBakedClub(clubId: ClubId): void {
+    const pose = this.clubRootPoses[clubId];
+    if (this.characterRoot && pose) {
+      this.characterRoot.position.set(pose.posX, pose.posY, pose.posZ);
+      this.characterRoot.rotation.set(0, pose.rotY, 0);
+    }
+
     for (const id of ['driver', 'iron', 'putter'] as ClubId[]) {
       const m = this.loadedClubs[id];
       if (m) m.visible = id === clubId;
@@ -661,6 +1025,34 @@ export class SwingStage {
         }
       }
     }
+    const win = this.swingWindows[clubId];
+    if (win) {
+      this.cycleDuration = win.durationSec;
+    }
+    this.snapMarkerToClub(clubId);
+  }
+
+  private snapMarkerToClub(clubId: ClubId): void {
+    const target = this.impactTargets[clubId];
+    if (target) {
+      this.markerPos.set(target.x, 0, target.z);
+      this.markerGroup.position.copy(this.markerPos);
+      this.markerGroup.rotation.y = Math.atan2(-target.dirZ, target.dirX);
+      if (clubId === 'driver') {
+        const teeH = Math.max(0.032, Math.min(0.095, target.y - 0.02135));
+        this.teeMesh.scale.y = teeH;
+        this.teeMesh.position.y = teeH * 0.5;
+      }
+    } else {
+      const spec = CLUBS[clubId];
+      this.markerPos.set(spec.ballX, 0, spec.ballZ);
+      this.markerGroup.position.copy(this.markerPos);
+      this.markerGroup.rotation.y = 0;
+    }
+  }
+
+  public getCheckpoints(): Record<CheckpointId, number> {
+    return this.swingWindows[this.club]?.checkpoints || DEFAULT_CHECKPOINTS;
   }
 
   public setClub(club: ClubId): void {
@@ -669,15 +1061,14 @@ export class SwingStage {
     this.applyClubVisuals(false);
     if (this.usingBakedGlb) {
       this.activateBakedClub(club);
+      this.callbacks.onCheckpointsChange?.(this.getCheckpoints());
     }
     this.updateSwingPose(this.progress);
   }
 
   private applyClubVisuals(snapMarker: boolean): void {
-    const spec = CLUBS[this.club];
     if (snapMarker) {
-      this.markerX = spec.ballX;
-      this.markerGroup.position.x = this.markerX;
+      this.snapMarkerToClub(this.club);
     }
     this.teeMesh.visible = this.club === 'driver';
     this.driverArcLine.visible = this.club === 'driver';
@@ -741,9 +1132,12 @@ export class SwingStage {
 
     if (this.usingBakedGlb && this.mixer) {
       const action = this.clipActions[this.club];
+      const win = this.swingWindows[this.club];
       if (action) {
         const dur = action.getClip().duration || 1;
-        this.mixer.setTime(t * dur);
+        const clipNorm = win ? win.startNorm + t * (win.endNorm - win.startNorm) : t;
+        action.time = Math.max(0, Math.min(dur - 1e-4, clipNorm * dur));
+        this.mixer.update(0);
       }
     } else {
       const theta = this.sampleSwingAngle(t);
@@ -757,31 +1151,55 @@ export class SwingStage {
       this.fallbackClubRig.rotation.set(-planeTilt, 0, theta);
     }
 
-    const ballBaseY = spec.teeHeight + 0.02135;
-    if (t <= 0.68) {
-      this.ballMesh.position.set(this.markerX, ballBaseY, spec.ballZ);
+    const impactT = this.getCheckpoints().impact;
+    const impactTarget = this.impactTargets[this.club];
+    const baseX = impactTarget ? impactTarget.x : this.markerPos.x;
+    const baseZ = impactTarget ? impactTarget.z : spec.ballZ;
+    const dirX = impactTarget ? impactTarget.dirX : 1;
+    const dirZ = impactTarget ? impactTarget.dirZ : 0;
+    const ballBaseY =
+      this.club === 'driver'
+        ? impactTarget
+          ? Math.max(0.053, Math.min(0.116, impactTarget.y))
+          : spec.teeHeight + 0.02135
+        : 0.02135;
+
+    if (t <= impactT + 0.005) {
+      this.ballMesh.position.set(baseX, ballBaseY, baseZ);
     } else {
-      const u = Math.min(1, (t - 0.68) / 0.32);
+      const postSpan = Math.max(0.05, 1.0 - impactT);
+      const u = Math.min(1, (t - impactT) / postSpan);
       if (this.club === 'putter') {
-        this.ballMesh.position.set(this.markerX + u * 0.78, ballBaseY, spec.ballZ);
+        this.ballMesh.position.set(baseX + dirX * u * 0.78, ballBaseY, baseZ + dirZ * u * 0.78);
       } else {
-        const dist = this.club === 'driver' ? 1.45 : 1.15;
-        const height = this.club === 'driver' ? 0.52 : 0.44;
+        const dist = this.club === 'driver' ? 1.55 : 1.15;
+        const height = this.club === 'driver' ? 0.56 : 0.42;
         this.ballMesh.position.set(
-          this.markerX + u * dist,
+          baseX + dirX * u * dist,
           ballBaseY + Math.sin(u * Math.PI * 0.68) * height,
-          spec.ballZ,
+          baseZ + dirZ * u * dist,
         );
       }
     }
   }
 
-  public setCameraView(view: CameraView): void {
-    this.view = view;
-    const preset = CAMERA_PRESETS[view];
+  private applyCameraForCurrentView(smooth: boolean): void {
+    const isPortrait = this.camera.aspect < 0.78;
+    const preset = getCameraPreset(this.view, isPortrait);
     this.desiredCamPos.copy(preset.pos);
     this.desiredTarget.copy(preset.target);
-    this.cameraLerpActive = true;
+    if (smooth) {
+      this.cameraLerpActive = true;
+    } else {
+      this.cameraLerpActive = false;
+      this.camera.position.copy(preset.pos);
+      this.controls.target.copy(preset.target);
+    }
+  }
+
+  public setCameraView(view: CameraView): void {
+    this.view = view;
+    this.applyCameraForCurrentView(true);
   }
 
   public getCameraView(): CameraView {
@@ -821,9 +1239,10 @@ export class SwingStage {
     const w = Math.max(1, parent?.clientWidth || window.innerWidth);
     const h = Math.max(1, parent?.clientHeight || window.innerHeight);
     this.camera.aspect = w / h;
-    this.camera.fov = w / h < 0.7 ? 45 : 37;
+    this.camera.fov = w / h < 0.78 ? 43 : 35;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    this.applyCameraForCurrentView(false);
   };
 
   private tick = (now: number): void => {
@@ -834,10 +1253,12 @@ export class SwingStage {
     const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
 
-    const targetX = CLUBS[this.club].ballX;
-    if (Math.abs(this.markerX - targetX) > 0.0005) {
-      this.markerX += (targetX - this.markerX) * Math.min(1, 1 - Math.exp(-12 * dt));
-      this.markerGroup.position.x = this.markerX;
+    if (!this.usingBakedGlb) {
+      const targetX = CLUBS[this.club].ballX;
+      if (Math.abs(this.markerPos.x - targetX) > 0.0005) {
+        this.markerPos.x += (targetX - this.markerPos.x) * Math.min(1, 1 - Math.exp(-12 * dt));
+        this.markerGroup.position.x = this.markerPos.x;
+      }
     }
 
     if (this.playing) {

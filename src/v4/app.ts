@@ -29,22 +29,23 @@ const CAMERA_LABELS: Record<CameraView, string> = {
 };
 const SPEEDS = [1, 0.5, 0.25] as const;
 
-function nearestCheckpoint(t: number): CheckpointId {
-  let best = CHECKPOINTS[0];
-  let bestDist = Math.abs(t - best.t);
+function nearestCheckpoint(t: number, cpMap: Record<CheckpointId, number>): CheckpointId {
+  let best: CheckpointId = CHECKPOINTS[0].id;
+  let bestDist = Math.abs(t - cpMap[best]);
   for (const cp of CHECKPOINTS) {
-    const d = Math.abs(t - cp.t);
+    const d = Math.abs(t - cpMap[cp.id]);
     if (d < bestDist) {
-      best = cp;
+      best = cp.id;
       bestDist = d;
     }
   }
-  return best.id;
+  return best;
 }
 
-function magneticSnap(raw: number): number {
+function magneticSnap(raw: number, cpMap: Record<CheckpointId, number>): number {
   for (const cp of CHECKPOINTS) {
-    if (Math.abs(raw - cp.t) < 0.032) return cp.t;
+    const target = cpMap[cp.id];
+    if (Math.abs(raw - target) < 0.032) return target;
   }
   return raw;
 }
@@ -101,6 +102,12 @@ export function initV4Studio(): void {
   let activeCamIdx = 0;
   let activeSpeedIdx = 0;
   let activeCp: CheckpointId = 'setup';
+  let activeCheckpoints: Record<CheckpointId, number> = {
+    setup: 0.0,
+    top: 0.36,
+    impact: 0.68,
+    finish: 1.0,
+  };
   let activeGrip: GripId = 'interlock';
   let activeGripCp = 0;
   let isScrubbing = false;
@@ -131,11 +138,16 @@ export function initV4Studio(): void {
       if (!isScrubbing) {
         scrubber.value = String(Math.round(t * 1000));
       }
-      const cp = nearestCheckpoint(t);
+      const cp = nearestCheckpoint(t, activeCheckpoints);
       if (cp !== activeCp) updateCue(cp);
     },
     onPlayStateChange: (playing) => {
       updatePlayButton(playing);
+    },
+    onCheckpointsChange: (cps) => {
+      activeCheckpoints = { ...cps };
+      const t = Number(scrubber.value) / 1000;
+      updateCue(nearestCheckpoint(t, activeCheckpoints));
     },
   });
 
@@ -216,12 +228,12 @@ export function initV4Studio(): void {
   scrubber.addEventListener('input', () => {
     stage.setPlaying(false);
     const raw = Number(scrubber.value) / 1000;
-    const snapped = magneticSnap(raw);
+    const snapped = magneticSnap(raw, activeCheckpoints);
     if (snapped !== raw) {
       scrubber.value = String(Math.round(snapped * 1000));
     }
     stage.setProgress(snapped);
-    updateCue(nearestCheckpoint(snapped));
+    updateCue(nearestCheckpoint(snapped, activeCheckpoints));
   });
   scrubber.addEventListener('pointerup', () => {
     isScrubbing = false;
@@ -234,12 +246,12 @@ export function initV4Studio(): void {
   for (const dot of cpDots) {
     dot.addEventListener('click', () => {
       const id = dot.dataset.cpId as CheckpointId;
-      const cp = CHECKPOINTS.find((c) => c.id === id);
-      if (!cp) return;
+      if (!(id in activeCheckpoints)) return;
+      const targetT = activeCheckpoints[id];
       stage.setPlaying(false);
-      scrubber.value = String(Math.round(cp.t * 1000));
-      stage.setProgress(cp.t);
-      updateCue(cp.id);
+      scrubber.value = String(Math.round(targetT * 1000));
+      stage.setProgress(targetT);
+      updateCue(id);
     });
   }
 
