@@ -32,8 +32,8 @@ const poster = withBase('/posters/iron7-face-rh.jpg');
           </div>
         </div>
         <div class="seg hand-seg" role="group" aria-label="Golfer handedness">
-          <button type="button" data-hand="rh" aria-pressed="true">RH</button>
-          <button type="button" data-hand="lh" aria-pressed="false">LH</button>
+          <button type="button" data-hand="rh" aria-pressed="true">Right</button>
+          <button type="button" data-hand="lh" aria-pressed="false">Left</button>
         </div>
       </div>
       <div class="coach" id="coach" hidden>
@@ -130,28 +130,26 @@ const poster = withBase('/posters/iron7-face-rh.jpg');
 
 
     <section class="grip-view" id="grip-view" hidden aria-label="3D Anatomical Grip Studio">
-      <header class="cmp-head">
-        <div class="cmp-head-top">
-          <div class="seg-light cmp-modes" role="group" aria-label="Studio mode">
-            <button type="button" data-mode="setup" aria-pressed="false">Setup</button>
-            <button type="button" data-mode="grip" aria-pressed="true">Grip</button>
-            <button type="button" data-mode="swing" aria-pressed="false">Swing</button>
-            <button type="button" data-mode="compare" aria-pressed="false">Compare</button>
-          </div>
-          <div class="seg-light" role="group" aria-label="Golfer handedness">
-            <button type="button" data-hand="rh" aria-pressed="true">RH</button>
-            <button type="button" data-hand="lh" aria-pressed="false">LH</button>
-          </div>
+      <header class="grip-topbar">
+        <div class="seg modes" role="group" aria-label="Studio mode">
+          <button type="button" data-mode="setup" aria-pressed="false">Setup</button>
+          <button type="button" data-mode="grip" aria-pressed="true">Grip</button>
+          <button type="button" data-mode="swing" aria-pressed="false">Swing</button>
+          <button type="button" data-mode="compare" aria-pressed="false">Compare</button>
         </div>
-        <div class="grip-clubbar" role="group" aria-label="Club">
-          {CLUB_ORDER.map((id) => (
-            <button type="button" data-club={id} aria-pressed={id === 'iron7' ? 'true' : 'false'} aria-label={SETUPS[id].title}>
-              {SETUPS[id].short}
-            </button>
-          ))}
+        <div class="seg hand-seg" role="group" aria-label="Golfer handedness">
+          <button type="button" data-hand="rh" aria-pressed="true">Right</button>
+          <button type="button" data-hand="lh" aria-pressed="false">Left</button>
         </div>
       </header>
       <div class="grip-host" id="grip-host"></div>
+      <div class="grip-clubbar" role="group" aria-label="Club">
+        {CLUB_ORDER.map((id) => (
+          <button type="button" data-club={id} aria-pressed={id === 'iron7' ? 'true' : 'false'} aria-label={SETUPS[id].title}>
+            {SETUPS[id].short}
+          </button>
+        ))}
+      </div>
     </section>
 
     <section class="cmp-view" id="cmp-view" hidden aria-label="Driver versus 7-iron comparator">
@@ -168,8 +166,8 @@ const poster = withBase('/posters/iron7-face-rh.jpg');
             <button type="button" data-cmp-cam="full" aria-pressed="false">Full body</button>
           </div>
           <div class="seg-light" role="group" aria-label="Golfer handedness">
-            <button type="button" data-hand="rh" aria-pressed="true">RH</button>
-            <button type="button" data-hand="lh" aria-pressed="false">LH</button>
+            <button type="button" data-hand="rh" aria-pressed="true">Right</button>
+            <button type="button" data-hand="lh" aria-pressed="false">Left</button>
           </div>
         </div>
         <h2 class="cmp-title">Driver sweeps up. Irons hit down.</h2>

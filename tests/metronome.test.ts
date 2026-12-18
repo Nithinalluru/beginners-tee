@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { BEATS_PRESETS, BPM_RANGE, CUE_SOUND, PUTTING_PRESET, SECONDS_PRESETS, TempoMetronome, backswingForBpm, buildSchedule, cuesInWindow, phaseAt, type AudioContextLike } from '../src/lib/metronome.ts';
 
 test('seconds presets match the spec and are exactly 3:1', () => {
-  const want: Record<string, [number, string]> = { quick: [0.7, '0.70 s back · 0.23 s down'], smooth: [0.8, '0.80 s back · 0.27 s down'], easy: [0.9, '0.90 s back · 0.30 s down'], relaxed: [1.0, '1.00 s back · 0.33 s down'] };
+  const want: Record<string, [number, string]> = { quick: [0.7, '0.70s back · 0.23s down'], smooth: [0.8, '0.80s back · 0.27s down'], easy: [0.9, '0.90s back · 0.30s down'], relaxed: [1.0, '1.00s back · 0.33s down'] };
   assert.deepEqual(SECONDS_PRESETS.map((p) => p.label), ['Quick', 'Smooth', 'Easy', 'Relaxed']);
   for (const p of SECONDS_PRESETS) {
     assert.equal(p.backS, want[p.id][0]);

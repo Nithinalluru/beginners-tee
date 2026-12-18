@@ -31,10 +31,10 @@ const tiles = FAULTS.map((f) => ({ f, ...tilePath(simulateShot(f.miss, 'rh')) })
 
       <div class="fx-hud-top">
         <div class="fx-hud-left">
-          <span class="fx-hand-badge" id="fx-badge">RH</span>
+          <span class="fx-hand-badge" id="fx-badge" hidden>Right</span>
           <div class="fx-seg" role="group" aria-label="Handedness">
-            <button type="button" data-hand="rh" aria-pressed="true">RH</button>
-            <button type="button" data-hand="lh" aria-pressed="false">LH</button>
+            <button type="button" data-hand="rh" aria-pressed="true">Right</button>
+            <button type="button" data-hand="lh" aria-pressed="false">Left</button>
           </div>
         </div>
         <div class="fx-seg" role="group" aria-label="Camera">

@@ -367,3 +367,21 @@
 @media (prefers-reduced-motion: reduce) {
   .cl-page *, .cl-sheet * { transition: none !important; animation: none !important; }
 }
+
+/* V3.1: Tactile Height picker (slider + big tabular readout + >=44px steppers) */
+.cl-h-picker { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 10px; }
+.cl-h-step { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); font-size: 20px; font-weight: 500; line-height: 1; display: grid; place-items: center; cursor: pointer; transition: background 0.14s ease, border-color 0.14s ease; }
+.cl-h-step:hover:not(:disabled) { border-color: var(--ink-2); }
+.cl-h-step:disabled { opacity: 0.35; cursor: default; }
+.cl-h-slider { width: 100%; }
+
+/* V3.1: High-res 3D studio clubhead renders replacing generic SVG silhouettes */
+.cl-img { display: block; width: 54px; height: 54px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.22)); }
+.cl-bag-club .cl-img { width: 56px; height: 56px; }
+.cl-pick-sil .cl-img { width: 56px; height: 56px; }
+.cl-slot .cl-img { width: 48px; height: 48px; }
+.cl-deal-sil .cl-img { width: 54px; height: 54px; }
+.cl-sheet-hero .cl-img { width: 72px; height: 72px; }
+.cl-skip-art { position: relative; width: 56px; height: 56px; display: grid; place-items: center; flex-shrink: 0; }
+.cl-skip-art .cl-img { width: 54px; height: 54px; opacity: 0.82; }
+.cl-skip-x { position: absolute; top: -2px; right: -2px; width: 20px; height: 20px; border-radius: 50%; background: var(--fault); color: #fff; font-size: 14px; font-weight: 700; display: grid; place-items: center; line-height: 1; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }

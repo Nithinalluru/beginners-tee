@@ -95,7 +95,7 @@ function showToast(msg: string) {
 }
 
 const SUB_TERMS: [RegExp, string][] = [
-  [/cavity back/i, 'cavity-back'], [/460cc/i, '460cc'], [/mallet/i, 'mallet'], [/loft/i, 'loft'], [/choked down/i, 'choke'], [/sand wedge/i, 'sand-wedge'],
+  [/\(cavity back\)/i, 'cavity-back'], [/\(460cc\)/i, '460cc'], [/mallet putter/i, 'mallet'], [/\d+(?:\.\d+)?°\s+loft/i, 'loft'], [/\(choked down\)/i, 'choke'], [/sand wedge/i, 'sand-wedge'],
 ];
 function renderSub(text: string) {
   const el = $('club-sub'); el.replaceChildren();
@@ -280,10 +280,13 @@ function setSwingP(p: number) {
 function updateCmpTelemetry(which: 'a' | 'b', st: Studio | null, clubId: ClubId) {
   const s = resolveSetup(clubId, state.wood);
   const sm = st?.strikeMetrics();
-  const aoa = sm ? (sm.aoaDeg >= 0 ? '+' : '−') + Math.abs(sm.aoaDeg).toFixed(1) + '°' : '—';
-  const low = sm ? (sm.lowPointIn >= 0 ? '+' : '−') + Math.abs(sm.lowPointIn).toFixed(1) + ' in' : '—';
-  const ball = clubId === 'driver' ? 'Lead heel' : clubId === 'iron7' ? 'Forward of center' : clubId === 'wedge' ? 'Center' : clubId === 'chip' ? 'Back of center' : clubId === 'putter' ? 'Under lead eye' : 'Inside heel';
-  $('cmp-telem-' + which).textContent = 'Ball: ' + ball + ' · Spine: ' + s.spineTiltDeg.demo + '° · Low pt: ' + low + ' · AoA: ' + aoa;
+  const lpTxt = sm
+    ? 'Bottom of swing: ' + Math.abs(sm.lowPointIn).toFixed(1) + ' in ' + (sm.lowPointIn < 0 ? 'behind ball' : 'after ball')
+    : 'Bottom of swing: —';
+  const aoaTxt = sm
+    ? (sm.aoaDeg >= 0 ? 'Sweeps ' + Math.abs(sm.aoaDeg).toFixed(1) + '° up' : 'Hits ' + Math.abs(sm.aoaDeg).toFixed(1) + '° down')
+    : '—';
+  $('cmp-telem-' + which).textContent = lpTxt + ' · ' + aoaTxt;
   $('cmp-feel-' + which).textContent = fill(s.feel, state.hand);
 }
 

@@ -415,7 +415,7 @@ function render(opts: { replay?: boolean } = {}) {
   // hand controls
   document.querySelectorAll<HTMLButtonElement>('.fx-seg [data-hand]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hand === state.hand)));
   document.querySelectorAll<HTMLButtonElement>('.fx-seg [data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cam === state.cam)));
-  $('fx-badge').textContent = state.hand === 'rh' ? 'RH' : 'LH';
+  $('fx-badge').textContent = state.hand === 'rh' ? 'Right' : 'Left';
   document.querySelectorAll<HTMLElement>('.fx-tile-head').forEach((el) => { el.textContent = fillHand(el.dataset.fill ?? '', state.hand); });
   document.querySelectorAll<HTMLButtonElement>('.fx-tile').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fault === state.fault)));
 

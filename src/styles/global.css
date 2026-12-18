@@ -173,7 +173,7 @@ main { min-height: 100svh; padding-bottom: calc(var(--tab-h) + var(--safe-b)); }
 .coach { top: auto; bottom: 172px; }
 .wood-stage { align-self: center; }
 .wood-stage[hidden] { display: none; }
-.term-chip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 4px; margin: -12px 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+.term-chip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0; margin: -12px 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .gloss-pop button { display: grid; place-items: center; padding: 0; }
 @media (max-width: 639px) {
   .credits, .credits thead, .credits tbody, .credits tr, .credits td, .credits th { display: block; }
@@ -241,9 +241,11 @@ main { min-height: 100svh; padding-bottom: calc(var(--tab-h) + var(--safe-b)); }
 
 /* ---- M2 Grip Studio wrapper & mobile ergonomics ---- */
 .studio[data-mode='grip'] { display: block; }
-.grip-view { min-height: calc(100svh - var(--tab-h) - var(--safe-b)); padding: 14px 12px 28px; display: flex; flex-direction: column; gap: 12px; background: var(--surface); box-sizing: border-box; }
+.grip-view { min-height: calc(100svh - var(--tab-h) - var(--safe-b)); padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 12px; background: var(--surface); box-sizing: border-box; }
 .grip-view[hidden] { display: none; }
-.grip-clubbar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; padding: 3px; border-radius: 14px; background: rgba(0,0,0,0.05); max-width: 560px; }
+.grip-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 16px; background: #141b18; flex-wrap: wrap; }
+.grip-host { border-radius: 20px; overflow: hidden; }
+.grip-clubbar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; padding: 4px; border-radius: 14px; background: rgba(0,0,0,0.06); max-width: 560px; width: 100%; margin: 0 auto; box-sizing: border-box; }
 .grip-clubbar button { min-height: 44px; min-width: 44px; border: 0; border-radius: 11px; background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 600; padding: 0 2px; }
 .grip-clubbar button[aria-pressed='true'] { background: var(--surface-2); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
 .grip-host .gs { max-width: 1280px; }

@@ -300,9 +300,27 @@ export class Golfer {
       if (override) {
         pole = override.clone().normalize();
       } else if (p.putterArms || gripStyle === 'putter') {
-        // P0-4: elbow sits on the shaft extension above the hands, inside the DTL plane
-        const desired = g.at.clone().add(g.up.clone().normalize().multiplyScalar(l2));
-        pole = desired.sub(S).normalize();
+        // P0-4: pick the IK pole angle around S->wristT that aligns the forearm with the shaft in DTL (y-z)
+        const upAngle = Math.atan2(g.up.z, g.up.y);
+        const dirSW = wristT.clone().sub(S).normalize();
+        const ref = Math.abs(dirSW.x) < 0.9 ? V(1, 0, 0) : V(0, 1, 0);
+        const u1 = V().crossVectors(dirSW, ref).normalize();
+        const u2 = V().crossVectors(dirSW, u1).normalize();
+        let bestPole = g.at.clone().add(g.up.clone().normalize().multiplyScalar(l2)).sub(S).normalize();
+        let bestScore = Infinity;
+        for (let k = 0; k < 72; k++) {
+          const ang = (k / 72) * Math.PI * 2;
+          const cand = u1.clone().multiplyScalar(Math.cos(ang)).add(u2.clone().multiplyScalar(Math.sin(ang)));
+          const test = this.twoBone(S, wristT, l1, l2, cand);
+          const f = test.mid.clone().sub(test.end);
+          let diff = Math.abs(Math.atan2(f.z, f.y) - upAngle);
+          if (diff > Math.PI) diff = Math.PI * 2 - diff;
+          // prefer elbows slightly outward (lead +x, trail -x) and behind/above wrist
+          const outPen = sg * (test.mid.x - wristT.x) < 0.005 ? 0.03 : 0;
+          const score = diff + outPen;
+          if (score < bestScore) { bestScore = score; bestPole = cand; }
+        }
+        pole = bestPole;
       } else if (s === 'R') {
         // P0-3: trail elbow points at the trail front hip pocket -> nearly straight diagonal arm
         const hip = this.wp['upperleg01.R'];

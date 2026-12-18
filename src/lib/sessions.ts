@@ -11,7 +11,7 @@ export const V2_KEYS = { sessions: 'bt2.sessions', shots: 'bt2.shots' } as const
 
 export type ClubId = 'driver' | 'wood' | 'iron7' | 'wedge' | 'chip' | 'putter';
 export const CLUBS: { id: ClubId; label: string }[] = [
-  { id: 'driver', label: 'Driver' }, { id: 'wood', label: 'Wood/Hybrid' }, { id: 'iron7', label: '7-Iron' },
+  { id: 'driver', label: 'Driver' }, { id: 'wood', label: 'Wood / Hyb' }, { id: 'iron7', label: '7-Iron' },
   { id: 'wedge', label: 'Wedge' }, { id: 'chip', label: 'Chip' }, { id: 'putter', label: 'Putter' },
 ];
 export const clubLabel = (c: ClubId) => CLUBS.find((x) => x.id === c)?.label ?? c;

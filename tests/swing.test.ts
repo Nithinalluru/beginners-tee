@@ -11,7 +11,7 @@ const DEG = Math.PI / 180;
 
 /** Representative address frames matching the rigged golfer's geometry per club. */
 const SAMPLE_ADDRESS: Record<SwingClub, { alpha: number; C0: [number, number, number]; hands0: [number, number, number]; Hc0: [number, number, number]; ballX: number }> = {
-  driver: { alpha: 57.9, C0: [0.141, 0, 0], hands0: [0.140, 0.889, -0.578], Hc0: [-0.011, 1.139, -0.715], ballX: 0.162 },
+  driver: { alpha: 52.5, C0: [0.180, 0, 0], hands0: [0.140, 0.895, -0.585], Hc0: [-0.060, 1.334, -0.826], ballX: 0.203 },
   '5w':   { alpha: 58.4, C0: [0.02, 0, 0], hands0: [0.076, 0.829, -0.530], Hc0: [-0.011, 1.148, -0.706], ballX: 0.104 },
   '4h':   { alpha: 59.9, C0: [0.02, 0, 0], hands0: [0.073, 0.787, -0.473], Hc0: [-0.011, 1.172, -0.679], ballX: 0.092 },
   iron7:  { alpha: 62.4, C0: [0.02, 0, 0], hands0: [0.078, 0.738, -0.414], Hc0: [-0.011, 1.209, -0.632], ballX: 0.021 },
@@ -93,5 +93,15 @@ describe('M3 swing kinematics', () => {
     const mirroredX = -st.clubhead.x;
     assert.equal(mirroredX, -st.clubhead.x);
     assert.ok(Number.isFinite(st.clubhead.y) && Number.isFinite(st.clubhead.z));
+  });
+
+  it('club switch 7-iron -> driver -> 7-iron yields opposite AoA signs (no stale strike)', () => {
+    const mIron1 = measureStrike(makeAddr('iron7'), 'iron7');
+    const mDriver = measureStrike(makeAddr('driver'), 'driver');
+    const mIron2 = measureStrike(makeAddr('iron7'), 'iron7');
+    assert.ok(mIron1.aoaDeg < -2.5, '7-iron must strike down: ' + mIron1.aoaDeg);
+    assert.ok(mDriver.aoaDeg >= 3.5 && mDriver.aoaDeg <= 4.8, 'driver AoA must be +3.5..+4.8: ' + mDriver.aoaDeg);
+    assert.ok(mDriver.lowPointIn <= -4.5 && mDriver.lowPointIn >= -5.8, 'driver lowPoint must be -4.5..-5.8: ' + mDriver.lowPointIn);
+    assert.ok(mIron2.aoaDeg < -2.5, 'switching back to 7-iron must strike down: ' + mIron2.aoaDeg);
   });
 });

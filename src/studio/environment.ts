@@ -142,7 +142,7 @@ export function makeBall() {
 
 export function makeTee() {
   const g = new THREE.Group(); g.name = 'tee';
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x1f2224, roughness: 0.9 });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0xede3cf, roughness: 0.52, metalness: 0.04 });
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0085, 1, 28, 1, true), rubber);
   const lip = new THREE.Mesh(new THREE.TorusGeometry(0.0068, 0.0016, 10, 28), rubber); lip.rotation.x = Math.PI / 2;
   const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.004, 32), rubber);

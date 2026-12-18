@@ -12,9 +12,7 @@ import { GRADES, MODEL_PRICES, freshness, PRICES_VERIFIED_AT } from '../../conte
 import { DEALS } from '../../content/deals';
 import '../../styles/clubs.css';
 
-const heights: number[] = [];
-for (let h = 54; h <= 77; h++) heights.push(h); // 4′6″–6′5″: 24 tiles = 6×4 on phones, 8×3 on desktop
-const ft = (n: number) => Math.floor(n / 12) + '\u2032' + (n % 12) + '\u2033';
+const skipImg = (id: string) => id === 'blades' ? 'blade' : id === 'wood-3' ? 'wood' : id === 'lob-60' ? 'wedge' : id === 'low-driver' ? 'driver' : 'irons';
 const speeds = [
   { id: 'never', label: 'Never hit one', sub: 'No problem' },
   { id: 'u120', label: 'Under 120 yd', sub: 'Slower swing' },
@@ -37,9 +35,11 @@ const tempos = [
 const catLabels: Record<string, string> = { driver: 'Driver', hybrid: 'Hybrid', irons: 'Irons', wedge: 'Wedge', putter: 'Putter', set: 'Boxed set' };
 const modelIds = Object.keys(MODEL_PRICES);
 const dealCount = DEALS.length;
+const budMin = String.fromCharCode(36) + BUDGET_MIN;
+const budMax = String.fromCharCode(36) + BUDGET_MAX.toLocaleString('en-US');
 ---
 <App title="First clubs, fitting & deals" tab="clubs">
-  <div class="cl-page">
+  <div class="cl-page" data-clubs-base={withBase('/clubs/')}>
     <header class="cl-head">
       <h1 class="cl-h1">Your first clubs</h1>
       <p class="cl-sub">Answer a few taps. Get your flex, shaft and three ways to build a bag.</p>
@@ -53,14 +53,15 @@ const dealCount = DEALS.length;
         </div>
 
         <fieldset class="cl-q">
-          <legend class="cl-q-label"><span>Height</span><span class="cl-q-val num" id="cl-height-val">5&#8242;10&#8243;</span></legend>
-          <div class="cl-tiles cl-tiles-h" role="radiogroup" aria-label="Height" id="cl-height">
-            {heights.map((h) => (
-              <button type="button" role="radio" class="cl-tile cl-tile-sm num" data-h={h} aria-checked={h === 70 ? 'true' : 'false'} tabindex={h === 70 ? 0 : -1}>
-                <span>{ft(h)}</span>
-              </button>
-            ))}
+          <legend class="cl-q-label"><label for="cl-h-range">Height</label><output class="cl-budget-val num" id="cl-height-val" for="cl-h-range">5&#8242;10&#8243;</output></legend>
+          <div class="cl-h-picker" id="cl-height">
+            <button type="button" class="cl-h-step" id="cl-h-dec" aria-label="Decrease height by 1 inch">&minus;</button>
+            <div class="cl-slider cl-h-slider">
+              <input type="range" id="cl-h-range" min="54" max="77" step="1" value="70" aria-label="Height" aria-valuetext="5&#8242;10&#8243;" />
+            </div>
+            <button type="button" class="cl-h-step" id="cl-h-inc" aria-label="Increase height by 1 inch">+</button>
           </div>
+          <div class="cl-slider-ends num"><span>4&#8242;6&#8243;</span><span>5&#8242;10&#8243;</span><span>6&#8242;5&#8243;</span></div>
           <p class="cl-note num" id="cl-height-note"></p>
         </fieldset>
 
@@ -121,7 +122,7 @@ const dealCount = DEALS.length;
           <div class="cl-slider">
             <input type="range" id="cl-budget" min={BUDGET_MIN} max={BUDGET_MAX} step={BUDGET_STEP} value="500" aria-valuetext="$500" />
           </div>
-          <div class="cl-slider-ends num"><span>$\{BUDGET_MIN}</span><span>$\{BUDGET_MAX.toLocaleString('en-US')}</span></div>
+          <div class="cl-slider-ends num"><span>{budMin}</span><span>{budMax}</span></div>
         </fieldset>
         <GlossaryChips ids={['shaft-flex', 'graphite-steel', 'swing-speed', 'carry']} />
       </section>
@@ -188,7 +189,7 @@ const dealCount = DEALS.length;
           <div class="cl-bag-row" role="radiogroup" aria-label="Starter bag clubs" id="cl-bag-row">
             {BAG.map((b, i) => (
               <button type="button" role="radio" class="cl-bag-club" data-slot={b.slot} aria-checked={i === 1 ? 'true' : 'false'} tabindex={i === 1 ? 0 : -1} aria-label={b.name}>
-                <svg class="cl-sil" viewBox="0 0 64 96" aria-hidden="true" data-sil={b.slot}></svg>
+                <img class="cl-img" src={withBase('/clubs/' + b.slot + '.png')} alt="" width="56" height="56" loading="lazy" />
                 <span class="cl-bag-name">{b.slot === 'hybrid' ? '4H / 5W' : b.slot === 'irons' ? '6\u2013PW' : b.slot === 'wedge' ? '56\u00b0' : b.slot === 'putter' ? 'Putter' : 'Driver'}</span>
                 <span class="cl-bag-later" data-later={b.slot} hidden>Later</span>
               </button>
@@ -320,7 +321,7 @@ const dealCount = DEALS.length;
       <ul class="cl-skip-list">
         {SKIP_FOR_NOW.map((s) => (
           <li>
-            <svg class="cl-sil cl-sil-skip" viewBox="0 0 64 96" aria-hidden="true" data-skip={s.id}></svg>
+            <div class="cl-skip-art"><img class="cl-img" src={withBase('/clubs/' + skipImg(s.id) + '.png')} alt="" width="56" height="56" loading="lazy" /><span class="cl-skip-x" aria-hidden="true">&times;</span></div>
             <span class="cl-skip-txt"><s>{s.item}</s><span class="cl-skip-instead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>{s.instead}</span><span class="cl-skip-why">{s.why}</span></span>
           </li>
         ))}
@@ -367,7 +368,7 @@ const dealCount = DEALS.length;
     </div>
   </dialog>
   <GlossaryPop />
+  <script>
+    import '../../scripts/clubs';
+  </script>
 </App>
-<script>
-  import '../../scripts/clubs';
-</script>

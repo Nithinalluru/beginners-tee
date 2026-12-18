@@ -51,7 +51,7 @@ export interface ClubSwingParams {
 }
 
 export const SWING_PARAMS: Record<SwingClub, ClubSwingParams> = {
-  driver: { topDeg: 145, finishDeg: 145, hingeTopDeg: 85, hubShiftIn: 1.6, hubDropIn: 0, releaseDeg: 0, releaseAt: 1, releasePow: 2.2, hingeFinishDeg: 75, shoulderTop: -88, hipTop: -44, shoulderFinish: 96, hipFinish: 52, weightFinish: 86, followS: 0.9 },
+  driver: { topDeg: 145, finishDeg: 145, hingeTopDeg: 85, hubShiftIn: 4.2, hubDropIn: 0, releaseDeg: 0, releaseAt: 1, releasePow: 2.2, hingeFinishDeg: 75, shoulderTop: -88, hipTop: -44, shoulderFinish: 96, hipFinish: 52, weightFinish: 86, followS: 0.9 },
   '5w': { topDeg: 140, finishDeg: 142, hingeTopDeg: 84, hubShiftIn: 2.4, hubDropIn: 0, releaseDeg: 0, releaseAt: 1, releasePow: 2.2, hingeFinishDeg: 75, shoulderTop: -86, hipTop: -43, shoulderFinish: 94, hipFinish: 50, weightFinish: 88, followS: 0.9 },
   '4h': { topDeg: 136, finishDeg: 140, hingeTopDeg: 84, hubShiftIn: 3.5, hubDropIn: 0, releaseDeg: 0, releaseAt: 1, releasePow: 2.2, hingeFinishDeg: 75, shoulderTop: -84, hipTop: -42, shoulderFinish: 92, hipFinish: 50, weightFinish: 88, followS: 0.9 },
   iron7: { topDeg: 132, finishDeg: 140, hingeTopDeg: 86, hubShiftIn: 4.85, hubDropIn: 0, releaseDeg: 0, releaseAt: 1, releasePow: 2.2, hingeFinishDeg: 74, shoulderTop: -84, hipTop: -40, shoulderFinish: 92, hipFinish: 50, weightFinish: 90, followS: 0.9 },

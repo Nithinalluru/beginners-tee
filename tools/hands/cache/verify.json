@@ -1,0 +1,218 @@
+[
+ {
+  "grip": "interlock",
+  "strength": -1.0,
+  "rot_deg": -18.0,
+  "grip_clear_mm": 0.423,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "interlock",
+  "strength": -0.5,
+  "rot_deg": -9.0,
+  "grip_clear_mm": 0.423,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "interlock",
+  "strength": 0.0,
+  "rot_deg": 0.0,
+  "grip_clear_mm": 0.423,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "interlock",
+  "strength": 0.5,
+  "rot_deg": 9.0,
+  "grip_clear_mm": 0.423,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "interlock",
+  "strength": 1.0,
+  "rot_deg": 18.0,
+  "grip_clear_mm": 0.423,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "overlap",
+  "strength": -1.0,
+  "rot_deg": -18.0,
+  "grip_clear_mm": 0.429,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "overlap",
+  "strength": -0.5,
+  "rot_deg": -9.0,
+  "grip_clear_mm": 0.429,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "overlap",
+  "strength": 0.0,
+  "rot_deg": 0.0,
+  "grip_clear_mm": 0.429,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "overlap",
+  "strength": 0.5,
+  "rot_deg": 9.0,
+  "grip_clear_mm": 0.429,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "overlap",
+  "strength": 1.0,
+  "rot_deg": 18.0,
+  "grip_clear_mm": 0.429,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "tenfinger",
+  "strength": -1.0,
+  "rot_deg": -18.0,
+  "grip_clear_mm": 0.391,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "tenfinger",
+  "strength": -0.5,
+  "rot_deg": -9.0,
+  "grip_clear_mm": 0.391,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "tenfinger",
+  "strength": 0.0,
+  "rot_deg": 0.0,
+  "grip_clear_mm": 0.391,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "tenfinger",
+  "strength": 0.5,
+  "rot_deg": 9.0,
+  "grip_clear_mm": 0.391,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "tenfinger",
+  "strength": 1.0,
+  "rot_deg": 18.0,
+  "grip_clear_mm": 0.391,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "choke_down",
+  "strength": -1.0,
+  "rot_deg": -18.0,
+  "grip_clear_mm": 0.445,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "choke_down",
+  "strength": -0.5,
+  "rot_deg": -9.0,
+  "grip_clear_mm": 0.445,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "choke_down",
+  "strength": 0.0,
+  "rot_deg": 0.0,
+  "grip_clear_mm": 0.445,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "choke_down",
+  "strength": 0.5,
+  "rot_deg": 9.0,
+  "grip_clear_mm": 0.445,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "choke_down",
+  "strength": 1.0,
+  "rot_deg": 18.0,
+  "grip_clear_mm": 0.445,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "reverse_overlap",
+  "strength": 0.0,
+  "rot_deg": 0.0,
+  "grip_clear_mm": 0.35,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "prayer",
+  "strength": 0.0,
+  "rot_deg": 0.0,
+  "grip_clear_mm": 0.31,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "left_hand_low",
+  "strength": 0.0,
+  "rot_deg": 0.0,
+  "grip_clear_mm": 0.347,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ },
+ {
+  "grip": "claw",
+  "strength": 0.0,
+  "rot_deg": 0.0,
+  "grip_clear_mm": 0.35,
+  "hand_hand_tri_overlaps": 0,
+  "self_overlaps_L": 0,
+  "self_overlaps_R": 0
+ }
+]

@@ -86,8 +86,6 @@ const FINGER_OF = (bone: string): Finger =>
 const BASE_DIST = 0.55;
 const MIN_POLAR = 0.3; // rad (≈17°)
 const GOLD = 0xe8b931;
-/** Flat studio background actually rendered behind the hands (sRGB 0x16201c); the forearm fade targets it exactly. */
-const BG_RGB: [number, number, number] = [0x16, 0x20, 0x1c];
 
 const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -329,22 +327,77 @@ export class GripStudio {
     const fade = new Float32Array(n);
     const glove = side === 'L';
     const material = new THREE.MeshPhysicalMaterial({
-      vertexColors: true, roughness: glove ? 0.64 : 0.5, metalness: 0,
-      sheen: glove ? 0.35 : 0.15, sheenRoughness: 0.6, sheenColor: new THREE.Color(glove ? 0xffffff : 0xffd6c4),
-      clearcoat: glove ? 0.05 : 0.12, clearcoatRoughness: 0.6,
+      vertexColors: true, roughness: glove ? 0.76 : 0.52, metalness: 0,
+      sheen: glove ? 0.18 : 0.12, sheenRoughness: glove ? 0.78 : 0.65,
+      sheenColor: new THREE.Color(glove ? 0xebe6dc : 0xffd6c4),
+      clearcoat: glove ? 0.0 : 0.08, clearcoatRoughness: 0.65,
     });
-    // Forearm stump fade: blend the FINAL (lit, tone-mapped, sRGB-encoded) fragment into the exact flat
-    // background colour, so the stump dissolves into the studio background with no visible cap or edge.
+    // Procedural Cabretta leather pebble micro-grain + matte-satin roughness variation (zero extra GLB bytes,
+    // locked to bind-pose coordinates so grain never swims during bone animation).
     material.onBeforeCompile = (shader) => {
-      shader.uniforms.uFadeBg = { value: new THREE.Color().setRGB(BG_RGB[0] / 255, BG_RGB[1] / 255, BG_RGB[2] / 255, THREE.NoColorSpace) };
+      shader.uniforms.uIsGlove = { value: glove ? 1.0 : 0.0 };
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float aFade;\nvarying float vFade;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = aFade;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vBindPos;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBindPos = position;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vFade;\nuniform vec3 uFadeBg;')
-        .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb = mix( gl_FragColor.rgb, uFadeBg, clamp( vFade, 0.0, 1.0 ) );');
+        .replace('#include <common>', `#include <common>
+varying vec3 vBindPos;
+uniform float uIsGlove;
+float gHash3(vec3 p) {
+  p = fract(p * vec3(443.897, 441.423, 437.195));
+  p += dot(p, p.yzx + 19.19);
+  return fract((p.x + p.y) * p.z);
+}
+float gNoise3(vec3 p) {
+  vec3 i = floor(p); vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(gHash3(i + vec3(0,0,0)), gHash3(i + vec3(1,0,0)), f.x),
+        mix(gHash3(i + vec3(0,1,0)), gHash3(i + vec3(1,1,0)), f.x), f.y),
+    mix(mix(gHash3(i + vec3(0,0,1)), gHash3(i + vec3(1,0,1)), f.x),
+        mix(gHash3(i + vec3(0,1,1)), gHash3(i + vec3(1,1,1)), f.x), f.y),
+    f.z
+  );
+}
+float gLeather(vec3 p) {
+  return gNoise3(p * 1150.0) * 0.62 + gNoise3(p * 2450.0) * 0.38;
+}`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+{
+  vec3 vc = vColor.rgb;
+  float lum = dot(vc, vec3(0.299, 0.587, 0.114));
+  float sat = max(vc.r, max(vc.g, vc.b)) - min(vc.r, min(vc.g, vc.b));
+  float isLeather = uIsGlove * smoothstep(0.32, 0.50, lum) * (1.0 - smoothstep(0.06, 0.16, sat));
+  float isDarkFabric = 1.0 - smoothstep(0.08, 0.20, lum);
+  float grain = gLeather(vBindPos);
+  roughnessFactor = mix(roughnessFactor, 0.68 + 0.20 * grain, isLeather);
+  roughnessFactor = mix(roughnessFactor, 0.88 + 0.08 * grain, isDarkFabric);
+}`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{
+  vec3 vc = vColor.rgb;
+  float lum = dot(vc, vec3(0.299, 0.587, 0.114));
+  float sat = max(vc.r, max(vc.g, vc.b)) - min(vc.r, min(vc.g, vc.b));
+  float isLeather = uIsGlove * smoothstep(0.32, 0.50, lum) * (1.0 - smoothstep(0.06, 0.16, sat));
+  float isDarkFabric = 1.0 - smoothstep(0.08, 0.20, lum);
+  float amp = isLeather * 0.22 + isDarkFabric * 0.14;
+  if (amp > 0.001) {
+    float g0 = gLeather(vBindPos);
+    vec3 dpdx = dFdx(vViewPosition);
+    vec3 dpdy = dFdy(vViewPosition);
+    float dgdx = dFdx(g0);
+    float dgdy = dFdy(g0);
+    vec3 r1 = cross(dpdy, normal);
+    vec3 r2 = cross(normal, dpdx);
+    float det = dot(dpdx, r1);
+    if (abs(det) > 1e-10) {
+      vec3 surfGrad = sign(det) * (dgdx * r1 + dgdy * r2) / max(abs(det), 1e-6);
+      normal = normalize(normal - amp * clamp(surfGrad * 0.0012, -0.35, 0.35));
+    }
+  }
+}`);
     };
-    material.customProgramCacheKey = () => 'grip-forearm-fade';
+    material.customProgramCacheKey = () => glove ? 'grip-cabretta-glove' : 'grip-bare-hand';
     mesh.material = material;
     const sk = mesh.skeleton;
     const bones = D.bones.map((b) => {
@@ -368,12 +421,10 @@ export class GripStudio {
       p.fromBufferAttribute(pos, i);
       l.copy(p).applyMatrix4(sk.boneInverses[sj.getX(i)]);
       const palmar = smooth(-0.0005, -0.004, l.z);
-      if (bname === 'wrist' || bname === 'palm') {
-        // the sculpt carries ~10 cm of (capped) forearm; past ~5 cm from the wrist crease it fades into the
-        // studio background so the stumps read as a vignette, never as a cut, in the golfer's-eye views.
+      if (bname === 'wrist') {
         const lw = p.clone().applyMatrix4(sk.boneInverses[boneIdx[BI['wrist']]]);
-        fade[i] = smooth(0.062, 0.012, lw.y);
-        if (bname === 'wrist') { forearm[i] = smooth(0.09, 0.04, lw.y) * (1 - fade[i]); continue; }
+        forearm[i] = smooth(0.052, 0.060, lw.y) * smooth(0.098, 0.075, lw.y);
+        continue;
       }
       if (f === 'palm') {
         const lp = p.clone().applyMatrix4(palmInv);
@@ -394,7 +445,6 @@ export class GripStudio {
         }
       }
     }
-    geo.setAttribute('aFade', new THREE.BufferAttribute(fade, 1));
     return { side, root, mesh, bones, base, color, pad, finger, knuckle, knuckleFinger, forearm, fade, rest, bindPos };
   }
 

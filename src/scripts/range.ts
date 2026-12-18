@@ -59,8 +59,8 @@ function drawField(g: SVGGElement, opts: { labels?: boolean } = {}) {
   el('circle', { cx: CX, cy: CY, r: 2.4, class: 'rg-hole' }, g);
   if (opts.labels !== false) {
     const t = (x: number, y: number, s: string, cls = 'rg-lbl', anchor = 'middle') => { const e = el('text', { x, y, class: cls, 'text-anchor': anchor }, g); e.textContent = s; return e; };
-    t(22, 26, 'Left', 'rg-lbl rg-lbl-side');
-    t(298, 26, 'Right', 'rg-lbl rg-lbl-side');
+    t(28, 26, 'Left', 'rg-lbl rg-lbl-side');
+    t(292, 26, 'Right', 'rg-lbl rg-lbl-side');
     t(CX + 10 * K + 3, CY + 30 * K - 4, '10 yd', 'rg-lbl rg-lbl-ring', 'start');
     t(CX - 3, 22, 'Long', 'rg-lbl');
     t(CX - 3, 352, 'Short', 'rg-lbl', 'end');

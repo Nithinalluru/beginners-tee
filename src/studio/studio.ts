@@ -32,9 +32,9 @@ export interface Derived {
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 /** Coach Marcus P0-2: hip joint ~2.5–3 in behind the ankle (over the heel). */
-export const HIP_BEHIND_ANKLE_IN = 0.0;
+export const HIP_BEHIND_ANKLE_IN = 0.72;
 /** Added to the table's knee flex so the posed knees read 20–25° with shins inclined 10–15°. */
-export const KNEE_FLEX_ADD_DEG = 3;
+export const KNEE_FLEX_ADD_DEG = 4.6;
 /** Coach Marcus P0-3: shoulder-line tilt at address, trail side lower (degrees). */
 export const SHOULDER_TILT: Record<string, number> = { driver: 16, wood: 13, '4h': 13, iron7: 11, wedge: 9, chip: 6, putter: 4 };
 export function shoulderTiltFor(s: Setup, _wood?: string) { return SHOULDER_TILT[s.id] ?? 10; }
@@ -290,19 +290,30 @@ export class Studio {
       const px = ballFromCenterIn(prev) * IN; const nx = ballFromCenterIn(s) * IN;
       this.ghostBallX = Math.abs(px - nx) > 0.004 ? px : null; this.ghostT = this.ghostBallX === null ? 0 : 1;
     }
+    // Immediately clear stale club-switch strike caches so strikeMetrics() never reads the previous club
+    this.addrClubM = undefined;
+    this.addrShoulders = undefined;
+    this.cachedStrike = undefined;
     const to = paramsOf(s);
-    if (!prev || !animate || this.opt.reducedMotion || !this.pNow) { this.pFrom = to; this.pTo = to; this.pNow = to; this.morphT = 1; }
-    else { this.pFrom = this.pNow; this.pTo = to; this.morphT = 0; }
-    // swap the club model and surface immediately; the body/ball/feet morph
+    const inSwing = this.swingP !== null;
+    if (inSwing || !prev || !animate || this.opt.reducedMotion || !this.pNow) {
+      this.pFrom = to; this.pTo = to; this.pNow = to; this.morphT = 1;
+    } else {
+      this.pFrom = this.pNow; this.pTo = to; this.morphT = 0;
+    }
+    // swap the club model and surface immediately; the body/ball/feet morph in setup mode
     this.club?.dispose(); if (this.club) this.clubPivot.remove(this.club.group);
     this.club = buildClub(s.model, this.clubMats, s.chokeDownIn);
     this.clubPivot.add(this.club.group);
     this.mat.setSurface(s.surface);
     this.tee.group.visible = s.surface === 'tee';
-    this.cachedStrike = undefined;
-    this.applyPose(this.pNow!);
-    if (this.swingP !== null) { this.buildSwingAids(); this.setSwingProgress(this.swingP); }
-    this.frame(!animate || this.opt.reducedMotion);
+    // Always capture settled address geometry from this.pTo so strikeMetrics() uses the new club immediately
+    this.applyPose(to, true);
+    if (this.morphT < 1 && this.pFrom) {
+      this.applyPose(this.pFrom, false);
+    }
+    if (inSwing) { this.buildSwingAids(); this.setSwingProgress(this.swingP); }
+    this.frame(inSwing || !animate || this.opt.reducedMotion);
     this.kick();
   }
 
@@ -325,7 +336,7 @@ export class Studio {
   resetView() { this.frame(this.opt.reducedMotion); this.kick(); }
 
   // -------------------------------------------------------------- layout & pose (all numbers from the setup data)
-  private applyPose(P: Params) {
+  private applyPose(P: Params, captureAddress = true) {
     const g = this.golfer; const s = this.setup; const club = this.club;
     if (!g || !s || !club) return;
     const stance = P.stance * IN; const heelHalf = HEEL_HALF_IN * IN; const shoe = SHOE_LEN_IN * IN;
@@ -351,8 +362,8 @@ export class Studio {
     const up = club.shaftDir.clone().transformDirection(clubM);
     const butt = toRig(club.shaftBase.clone().add(club.shaftDir.clone().multiplyScalar(club.buttDistance)));
     const putter = s.model.head === 'putter';
-    const sLead = ((putter ? 1.2 : 0.6) + 1.9 + P.choke) * IN;
-    const sTrail = sLead + (putter ? 3.1 : 3.3) * IN;
+    const sLead = ((putter ? 0.8 : 0.6) + (putter ? 1.82 : 1.9) + P.choke) * IN;
+    const sTrail = sLead + (putter ? 0.90 : 3.3) * IN;
     const perp = (v: THREE.Vector3) => v.clone().sub(up.clone().multiplyScalar(v.dot(up))).normalize();
     const leadPalm = putter ? perp(V(-1, 0, 0)) : perp(V(-1, -0.55, -0.15));
     const trailPalm = putter ? perp(V(1, 0, 0)) : perp(V(1, 0.15, 0.1));
@@ -364,22 +375,26 @@ export class Studio {
     const legs = g.legLengths('L');
     const flex = (P.knee + KNEE_FLEX_ADD_DEG) * DEG;
     const dHip = Math.sqrt(legs.thigh ** 2 + legs.shin ** 2 + 2 * legs.thigh * legs.shin * Math.cos(flex));
-    const ankleY = g.rest['foot.L'].y; const ankleZ = heelZ + (g.rest['foot.L'].z - g.heelRest.L.z);
+    const ankleY = g.rest['foot.L'].y; const ankleZ = (heelL.z + heelR.z) / 2 + (g.rest['foot.L'].z - g.heelRest.L.z);
     const hipZ = ankleZ - HIP_BEHIND_ANKLE_IN * IN; // tuned below
     const hipHalf = Math.abs(g.rest['upperleg01.L'].x);
     const dx = (stance / 2 + heelHalf) - hipHalf; const dz = hipZ - ankleZ;
     const hipY = ankleY + Math.sqrt(Math.max(0.1, dHip * dHip - dx * dx - dz * dz));
     const pose: PoseInput = {
-      hip: V(0, hipY, hipZ), hingeDeg: P.hinge, tiltDeg: P.tilt, pelvisShift: ((P.weight - 50) / 100) * 0.22,
+      hip: V(0, hipY, hipZ), hingeDeg: P.hinge, tiltDeg: P.tilt, pelvisShift: ((P.weight - 50) / 100) * 0.22 + (putter ? 0.012 : 0),
       heelLead: { pos: heelL, yawDeg: P.flareL, lift: 0 }, heelTrail: { pos: heelR, yawDeg: -P.flareR, lift: 0 },
       leadGrip: grip(sLead, leadPalm, 1), trailGrip: grip(sTrail, trailPalm, -1), look: this.ball.position.clone(),
       shoulderTiltDeg: shoulderTiltFor(s, this.woodVariant), putterArms: putter,
     };
-    this.addressPose = pose;
     g.pose(pose, putter ? 'putter' : 'full');
-    this.addressClubM = clubM.clone();
-    if (this.morphT >= 1) { this.addrShoulders = [g.head('upperarm01.L'), g.head('upperarm01.R')]; this.addrClubM = clubM.clone(); this.addrBallX = this.ball.position.x; }
-    this.addressBall = this.ball.position.clone();
+    if (captureAddress) {
+      this.addressPose = pose;
+      this.addressClubM = clubM.clone();
+      this.addrShoulders = [g.head('upperarm01.L').clone(), g.head('upperarm01.R').clone()];
+      this.addrClubM = clubM.clone();
+      this.addrBallX = this.ball.position.x;
+      this.addressBall = this.ball.position.clone();
+    }
     // derived numbers (shown in the UI, asserted in QA)
     const eyes = g.eyes(); const headTop = g.tail('head');
     this.derived = {
@@ -409,7 +424,7 @@ export class Studio {
       knee += 180 - angleDeg(hip.clone().sub(kn), an.clone().sub(kn));
       const sh = kn.clone().sub(an);
       shin += Math.atan2(sh.z, sh.y) / DEG;
-      hipBack += (an.z - hip.z) / IN;
+      hipBack += (an.z - P('root').z) / IN;
     }
     knee /= 2; shin /= 2; hipBack /= 2;
     // shoulders: shoulder joints
@@ -614,7 +629,7 @@ export class Studio {
       if (r.bottom <= H * 0.45) top = Math.max(top, r.bottom);
       else if (r.top >= H * 0.5) bottom = Math.min(bottom, r.top);
     }
-    return { W, H, x: 16, y: top + 20, w: W - 32, h: Math.max(80, bottom - top - 56) };
+    return { W, H, x: 16, y: top + 24, w: W - 32, h: Math.max(80, bottom - top - 72) };
   }
   private presetDir(v: ViewId): { dir: THREE.Vector3; up: THREE.Vector3; fov: number } {
     const sx = this.hand === 'lh' ? -1 : 1;
@@ -636,7 +651,7 @@ export class Studio {
     }
     const pts = this.modelPoints();
     const box = new THREE.Box3().setFromPoints(pts.length ? pts : [V(-0.5, 0, -0.8), V(0.5, 1.9, 0.2)]);
-    if (v === 'setup') { box.expandByPoint(V(-0.68, 0, 0.16)); box.expandByPoint(V(0.68, 0, -1.22)); box.min.y = 0; }
+    if (v === 'setup') { box.expandByPoint(V(-0.68, 0, 0.18)); box.expandByPoint(V(0.68, 0, -1.36)); box.min.y = 0; }
     box.expandByScalar(0.16);
     const center = box.getCenter(V());
     if (v === 'dtl') center.z = (this.ball.position.z + box.min.z) / 2 - 0.05;
@@ -648,12 +663,12 @@ export class Studio {
     let dist = 4;
     const corners: THREE.Vector3[] = [];
     for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(V(x, y, z));
-    for (let it = 0; it < 6; it++) {
+    for (let it = 0; it < 10; it++) {
       cam.position.copy(center.clone().add(dir.clone().multiplyScalar(dist))); cam.lookAt(center); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
       let sx = 0; let sy = 0;
       for (const c of corners) { const p = c.clone().project(cam); sx = Math.max(sx, Math.abs(p.x)); sy = Math.max(sy, Math.abs(p.y)); }
       const needX = fr.w / fr.W; const needY = fr.h / fr.H;
-      const k = Math.max(sx / needX, sy / needY);
+      const k = Math.max(sx / needX, sy / needY) * (v === 'setup' ? 1.28 : 1.08);
       dist *= 0.35 + 0.65 * k;
     }
     return { pos: center.clone().add(dir.clone().multiplyScalar(dist)), target: center, fov, up: this.presetDir(v).up, fr };
@@ -691,13 +706,13 @@ export class Studio {
       if (this.ghostAge > 2.4) { this.ghostT = Math.max(0, this.ghostT - dt / 0.8); this.ghost.traverse((m) => { const mm = (m as THREE.Mesh).material as THREE.Material | undefined; if (mm && 'opacity' in mm) { mm.transparent = true; mm.opacity = Math.min(mm.opacity, 0.45 * this.ghostT); } }); this.needsRender = true; }
       if (this.ghostT > 0) busy = true; else { this.world.remove(this.ghost); this.ghost = null; this.ghostAge = 0; }
     }
-    if (this.morphT < 1 && this.pFrom && this.pTo) {
+    if (this.swingP === null && this.morphT < 1 && this.pFrom && this.pTo) {
       this.ghostAge = 0;
       this.morphT = Math.min(1, this.morphT + dt / 0.42);
       const e = 1 - Math.pow(1 - this.morphT, 3);
       this.pNow = lerpParams(this.pFrom, this.pTo, e);
-      this.applyPose(this.pNow);
-      if (this.morphT >= 1) this.frame(false);
+      this.applyPose(this.pNow, this.morphT >= 1);
+      if (this.morphT >= 1) { this.cachedStrike = undefined; this.frame(false); }
       busy = true;
     }
     if (this.animating) {
@@ -1174,17 +1189,25 @@ export class Studio {
 
   /** Set swing animation progress: null = Setup address mode; 0..3 = Address..Top..Impact..Finish. */
   setSwingProgress(p: number | null) {
-    const g = this.golfer; const s = this.setup; const club = this.club; const base = this.addressPose;
-    if (!g || !s || !club || !base) return;
+    const g = this.golfer; const s = this.setup; const club = this.club;
+    if (!g || !s || !club) return;
     this.swingP = p;
     if (p === null) {
       this.swingAids.visible = false;
       this.turfFX.visible = false;
-      if (this.pNow) this.applyPose(this.pNow);
+      if (this.pNow) this.applyPose(this.pNow, this.morphT >= 1);
       this.overlays.visible = this.view === 'setup';
       this.needsShadow = true; this.needsRender = true; this.kick();
       return;
     }
+    if (this.morphT < 1 && this.pTo) {
+      this.morphT = 1;
+      this.pNow = this.pTo;
+      this.cachedStrike = undefined;
+      this.applyPose(this.pTo, true);
+    }
+    const base = this.addressPose;
+    if (!base) return;
     const addr = this.addressFrame();
     if (!addr) return;
     const sc = this.swingClub();

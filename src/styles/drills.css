@@ -235,3 +235,7 @@
   .dr-e, .dr-beat span, .dr-card-btn, .dr-start { transition: none; }
   .dr-pulse-ring { transform: none; }
 }
+
+/* V3.1 390px preset breathing room */
+.dr-preset { padding: 8px 12px; }
+.dr-preset span { white-space: nowrap; font-size: 12px; }

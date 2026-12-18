@@ -39,24 +39,19 @@ function freshBadge(verifiedAt: string): string {
   return '<span class="cl-fresh num' + (f.stale ? ' is-stale' : '') + '">' + esc(f.label) + '</span>';
 }
 
-/* ------------------------------------------------------------ silhouettes (simple line drawings) */
-const SIL: Record<string, string> = {
-  driver: '<path d="M40 4 33 50"/><path d="M33 50c-9-3-20 0-25 8-3 5-1 12 6 14 9 3 20 0 24-7 3-5 1-12-5-15z"/><path d="M12 60c6 4 16 5 24 1"/>',
-  wood: '<path d="M40 4 33 52"/><path d="M33 52c-7-2-15 0-19 6-3 4-1 10 5 12 8 2 16 0 19-6 2-4 0-9-5-12z"/>',
-  hybrid: '<path d="M40 4 33 54"/><path d="M33 54c-6-2-13 1-16 6-2 4 0 9 5 10 7 2 14 0 17-5 2-4 0-8-6-11z"/><path d="M20 64c5 2 11 2 16 0"/>',
-  irons: '<path d="M38 4 33 58"/><path d="M33 58 14 62l2 22 24-3-2-21z"/><path d="M19 68l17-2M20 74l17-2M21 80l17-2"/>',
-  wedge: '<path d="M38 4 34 56"/><path d="M34 56 17 66l6 20 20-6-3-22z"/><path d="M22 72l15-4M24 78l15-4"/>',
-  putter: '<path d="M32 4v58"/><path d="M14 62h36v8H14z"/><path d="M20 70v12h24V70"/><path d="M32 70v12"/>',
-  blade: '<path d="M38 4 34 58"/><path d="M34 58 16 62l1 20 22-2-1-20z"/><path d="M20 68l15-2"/>',
-  threewood: '<path d="M40 4 33 52"/><path d="M33 52c-6-2-13 0-16 5-2 4-1 9 4 11 7 2 14 0 17-5 2-4 0-8-5-11z"/>',
-  lob: '<path d="M38 4 35 54"/><path d="M35 54 20 70l9 17 17-9-5-22z"/>',
+/* ------------------------------------------------------------ 3D studio clubhead renders */
+const slotImgKind = (slot: string): string => {
+  if (slot === 'wood' || slot === 'fairway') return 'wood';
+  if (slot === 'driver' || slot === 'hybrid' || slot === 'irons' || slot === 'wedge' || slot === 'putter' || slot === 'blade' || slot === 'set') return slot;
+  return 'set';
 };
-const SKIP_SIL: Record<string, string> = { 'three-wood': 'threewood', 'long-irons': 'irons', 'lob-wedge': 'lob', 'low-loft-driver': 'driver', blades: 'blade', 'stiff-x': 'irons' };
-const slotSil = (slot: string) => (slot === 'hybrid' ? 'hybrid' : slot === 'set' ? 'driver' : slot);
-function drawSilhouettes() {
-  for (const el of $$<SVGElement>('[data-sil]')) el.innerHTML = SIL[slotSil(el.dataset.sil!)] ?? '';
-  for (const el of $$<SVGElement>('[data-skip]')) el.innerHTML = (SIL[SKIP_SIL[el.dataset.skip!]] ?? SIL.irons) + '<path class="cl-cross" d="M8 88 56 10"/>';
+function clubsBase(): string {
+  return document.querySelector<HTMLElement>('.cl-page')?.dataset.clubsBase ?? '/clubs/';
 }
+function clubImg(slot: string, cls = 'cl-img'): string {
+  return '<img class="' + cls + '" src="' + esc(clubsBase() + slotImgKind(slot) + '.png') + '" alt="" width="56" height="56" loading="lazy" />';
+}
+function drawSilhouettes() { /* replaced by high-res 3D studio PNG renders */ }
 
 /* ------------------------------------------------------------ state */
 type SpeedId = 'never' | 'u120' | '120' | '150' | 'o170';
@@ -90,6 +85,7 @@ function readUrl() {
   else if (m === 'custom') state.mode = 'custom';
   const h = q.get('hand');
   state.hand = h === 'lh' || h === 'rh' ? h : readHand();
+  if (h === 'lh' || h === 'rh') writeHand(state.hand);
 }
 function writeUrl() {
   const q = new URLSearchParams(location.search);
@@ -132,7 +128,12 @@ function syncRadio(groupSel: string, attr: string, value: string) {
 
 /* ------------------------------------------------------------ wizard render */
 function renderWizardControls() {
-  syncRadio('#cl-height', 'h', String(state.heightIn));
+  const hr = $<HTMLInputElement>('#cl-h-range');
+  hr.value = String(state.heightIn);
+  hr.style.setProperty('--p', (((state.heightIn - 54) / (77 - 54)) * 100) + '%');
+  hr.setAttribute('aria-valuetext', ft(state.heightIn));
+  $<HTMLButtonElement>('#cl-h-dec').disabled = state.heightIn <= 54;
+  $<HTMLButtonElement>('#cl-h-inc').disabled = state.heightIn >= 77;
   syncRadio('#cl-set', 'set', state.setType);
   syncRadio('#cl-speed', 'speed', state.speed);
   syncRadio('#cl-tempo', 'tempo', state.tempo);
@@ -252,7 +253,7 @@ function pickCard(p: BuildPick, opts: { swap?: boolean } = {}): string {
   const dots = g ? '<span class="cl-dots" role="img" aria-label="Forgiveness ' + g.forgiveness + ' of 3">' + [1, 2, 3].map((i) => '<i' + (i <= g.forgiveness ? ' class="on"' : '') + '></i>').join('') + '</span>' : '';
   const set = boxSetById(p.modelId);
   return '<article class="cl-pick" data-slot="' + p.slot + '">' +
-    '<div class="cl-pick-sil"><svg class="cl-sil" viewBox="0 0 64 96" aria-hidden="true">' + (SIL[slotSil(p.slot)] ?? '') + '</svg></div>' +
+    '<div class="cl-pick-sil">' + clubImg(p.slot) + '</div>' +
     '<div class="cl-pick-main">' +
       '<div class="cl-pick-top"><span class="cl-k">' + esc(slotShort(p.slot)) + '</span>' + dots + '</div>' +
       '<b class="cl-pick-name">' + esc(p.name) + '</b>' +
@@ -275,7 +276,7 @@ function customSlotRow(slot: Slot): string {
   const open = state.customOpen === slot;
   const opts = customOptions(f, slot);
   const head = '<button type="button" class="cl-slot" data-slot-toggle="' + slot + '" aria-expanded="' + open + '" aria-controls="cl-opts-' + slot + '">' +
-    '<svg class="cl-sil" viewBox="0 0 64 96" aria-hidden="true">' + (SIL[slotSil(slot)] ?? '') + '</svg>' +
+    clubImg(slot) +
     '<span class="cl-slot-txt"><span class="cl-k">' + esc(SLOT_LABELS[slot]) + '</span><b>' + (p ? esc(p.name) : 'Empty slot') + '</b>' +
     (p ? '<span class="cl-pick-spec num">' + esc(specLine(p)) + '</span>' : '<span class="cl-pick-spec">' + (opts.length ? 'Tap to choose' : 'No verified option for this fit') + '</span>') + '</span>' +
     '<span class="cl-slot-price num">' + (p ? money(p.priceUSD) : '\u2014') + '</span>' +
@@ -415,7 +416,7 @@ function openSheet(bi: number, ci: number, opener: HTMLElement) {
   const fg = det.forgiveness;
   const deals = det.deals.filter((d) => state.hand === 'rh' || d.hand !== 'rh');
   const body =
-    '<div class="cl-sheet-hero"><svg class="cl-sil" viewBox="0 0 64 96" aria-hidden="true">' + (SIL[slotSil(g?.slot ?? 'set')] ?? SIL.driver) + '</svg>' +
+    '<div class="cl-sheet-hero">' + clubImg(g?.slot ?? 'set') +
       '<div><span class="cl-k">' + esc(nameFor(chip.modelId)) + '</span>' +
       (fg ? '<span class="cl-fg">Forgiveness <span class="cl-dots" role="img" aria-label="Forgiveness ' + fg + ' of 3">' + [1, 2, 3].map((i) => '<i' + (i <= fg ? ' class="on"' : '') + '></i>').join('') + '</span></span>' : '') +
       '<span class="cl-sheet-why">' + esc(brand.why) + '</span></div></div>' +
@@ -450,7 +451,7 @@ function renderDeals() {
     const stale = freshness(d.verifiedAt).stale;
     const g = gearById(d.model);
     return '<article class="cl-deal' + (stale ? ' is-stale' : '') + '">' +
-      '<div class="cl-deal-sil"><svg class="cl-sil" viewBox="0 0 64 96" aria-hidden="true">' + (SIL[slotSil(g?.slot ?? (d.category === 'set' ? 'set' : d.category))] ?? '') + '</svg></div>' +
+      '<div class="cl-deal-sil">' + clubImg(g?.slot ?? (d.category === 'set' ? 'set' : d.category)) + '</div>' +
       '<div class="cl-deal-main"><span class="cl-k">' + esc(CAT_LABEL[d.category]) + '</span><b class="cl-deal-name">' + esc(nameFor(d.model)) + '</b>' +
       '<span class="cl-deal-spec num">' + (d.condition === 'new' ? 'New' : 'Used') + ' · ' + esc(FLEX_SHORT[d.flex]) + ' · ' + esc(HAND_LABEL[d.hand]) + '</span>' +
       '<div class="cl-deal-foot">' + freshBadge(d.verifiedAt) + outLink(d.url, src) + '</div></div>' +
@@ -478,7 +479,10 @@ function init() {
   readUrl();
   state.dealHand = state.hand;
 
-  bindRadio($('#cl-height'), 'h', (v) => { state.heightIn = Number(v); renderAll(); });
+  const setH = (n: number) => { state.heightIn = Math.max(54, Math.min(77, n)); renderAll(); };
+  $('#cl-h-range').addEventListener('input', (e) => setH(Number((e.target as HTMLInputElement).value)));
+  $('#cl-h-dec').addEventListener('click', () => setH(state.heightIn - 1));
+  $('#cl-h-inc').addEventListener('click', () => setH(state.heightIn + 1));
   bindRadio($('#cl-set'), 'set', (v) => { state.setType = v as SetType; renderAll(); });
   bindRadio($('#cl-speed'), 'speed', (v) => { state.speed = v as SpeedId; renderAll(); });
   bindRadio($('#cl-tempo'), 'tempo', (v) => { state.tempo = v as Tempo; renderAll(); });

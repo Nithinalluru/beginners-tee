@@ -186,9 +186,9 @@ export class FlightScene {
       );
       arc.rotation.x = -Math.PI / 2; arc.position.y = 0.004;
       g.add(arc);
-      for (const sx of [-1, 1]) {
-        const lab = textSprite(yd + ' yd', { size: 3.6 });
-        lab.position.set(sx * 27, 0.3, r);
+      if (yd === 100 || yd === 150 || yd === 200) {
+        const lab = textSprite(yd + ' yd', { size: 6.8, color: 'rgba(255,255,255,0.96)' });
+        lab.position.set(24, 1.4, r);
         g.add(lab);
       }
     }
