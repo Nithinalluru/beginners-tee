@@ -118,7 +118,7 @@ export const GRIPS: Record<GripId, GripSpec> = {
       },
       {
         id: 'matched-vs',
-        title: 'Matched Vs',
+        title: 'Vs to Trail Shoulder',
         cue: 'Point both thumb-and-index Vs softly toward your trail shoulder at address.',
         spotX: 66,
         spotY: 36,

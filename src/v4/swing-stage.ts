@@ -444,6 +444,23 @@ export class SwingStage {
   private swingWindows: Partial<Record<ClubId, SwingWindow>> = {};
   private clubRootPoses: Partial<Record<ClubId, ClubRootPose>> = {};
   private impactTargets: Partial<Record<ClubId, ImpactTarget>> = {};
+  /** DLE-8 grip-pivot club corrections (world-space delta rotation + length scale). */
+  private clubCorrections: Partial<
+    Record<
+      ClubId,
+      {
+        setupQ: THREE.Quaternion;
+        setupS: number;
+        impactQ: THREE.Quaternion;
+        impactS: number;
+        setupClip: number;
+        topClip: number;
+        impactClip: number;
+        finishClip: number;
+      }
+    >
+  > = {};
+  private clubSceneBase = new Map<THREE.Object3D, { q: THREE.Quaternion; s: THREE.Vector3 }>();
   private loadedClubs: Partial<Record<ClubId, THREE.Object3D>> = {};
   private loadedClubScenes: Partial<Record<ClubId, THREE.Object3D>> = {};
   private clubHeadLocalCenters: Partial<Record<ClubId, THREE.Vector3>> = {};
@@ -974,27 +991,98 @@ export class SwingStage {
       this.clubRootPoses[id] = { posX, posY, posZ, rotY };
       this.characterRoot.position.set(posX, posY, posZ);
 
-      // Refine Impact around manifest's impact checkpoint to the exact lowest point of the clubhead arc
+      // --- DLE-8: lock ball placement + impact frame to the real clubhead path ---
       for (const [cid, sock] of Object.entries(this.loadedClubs)) {
         if (sock) sock.visible = cid === id;
       }
       const win = this.swingWindows[id];
-      const baseImpactNorm = animSpec.checkpoints.impact.normalized;
-      const searchMin = Math.max(animSpec.checkpoints.top.normalized + 0.005, baseImpactNorm - 0.04);
-      const searchMax = Math.min(animSpec.checkpoints.finish.normalized - 0.005, baseImpactNorm + 0.04);
-      let bestNorm = baseImpactNorm;
+      this.characterRoot.updateMatrixWorld(true);
+      const pts = this.collectClubLocalPoints(clubScene);
+
+      // Setup: clubface normal (horizontal) defines the target direction.
+      action.time = animSpec.checkpoints.setup.normalized * clipDur;
+      this.mixer.update(0);
+      this.characterRoot.updateMatrixWorld(true);
+      clubScene.getWorldQuaternion(tmpQuat);
+      const setupFace = new THREE.Vector3(0, 0, 1).applyQuaternion(tmpQuat);
+      setupFace.y = 0;
+      if (setupFace.lengthSq() < 1e-4) setupFace.set(1, 0, 0);
+      setupFace.normalize();
+      // One shared target direction for all three clubs: +X (viewer's right, lead side).
+      if (setupFace.x < 0) setupFace.negate();
+      const setupSample = this.sampleClubContact(clubScene, pts, setupFace);
+
+      // Impact frame: lowest sole point of the clubhead on the downswing (top -> finish).
+      const topNorm = animSpec.checkpoints.top.normalized;
+      const finNorm = animSpec.checkpoints.finish.normalized;
+      const setupNorm = animSpec.checkpoints.setup.normalized;
+      let bestNorm = animSpec.checkpoints.impact.normalized;
       let bestY = Infinity;
-      const steps = 48;
-      for (let s = 0; s <= steps; s++) {
-        const candNorm = searchMin + (s / steps) * (searchMax - searchMin);
+      const steps = 240;
+      for (let sIdx = 0; sIdx <= steps; sIdx++) {
+        const candNorm = topNorm + (sIdx / steps) * (finNorm - topNorm);
         action.time = candNorm * clipDur;
         this.mixer.update(0);
         this.characterRoot.updateMatrixWorld(true);
-        headWorld.copy(headLocal).applyMatrix4(clubScene.matrixWorld);
-        if (headWorld.y < bestY) {
-          bestY = headWorld.y;
+        const smp = this.sampleClubContact(clubScene, pts, setupFace);
+        if (smp.soleY < bestY) {
+          bestY = smp.soleY;
           bestNorm = candNorm;
         }
+      }
+      if (id === 'putter') {
+        // Putter impact = the frame where the putter head returns to its address spot behind the ball.
+        let bestD = Infinity;
+        for (let sIdx = 0; sIdx <= steps; sIdx++) {
+          const candNorm = topNorm + (sIdx / steps) * (finNorm - topNorm);
+          action.time = candNorm * clipDur;
+          this.mixer.update(0);
+          this.characterRoot.updateMatrixWorld(true);
+          const smp = this.sampleClubContact(clubScene, pts, setupFace);
+          const dd = Math.hypot(smp.sole.x - setupSample.sole.x, smp.sole.z - setupSample.sole.z);
+          if (dd < bestD && smp.soleY < 0.03) {
+            bestD = dd;
+            bestNorm = candNorm;
+          }
+        }
+      }
+
+      // --- DLE-8: grip-pivot correction so the head meets one shared ball spot ---
+      // The baked Chip clip never returns the iron to the turf inside the swing window,
+      // and the Drive head sits on the trail side of centre at address, so each club is
+      // rotated (and, only where the arc cannot reach, re-lengthed slightly) about its
+      // grip socket. The grip stays in the hands.
+      const ballR = 0.02135;
+      const soleTarget: Record<ClubId, THREE.Vector3> = {
+        driver: new THREE.Vector3(0.18, 0.05, 0.81),
+        iron: new THREE.Vector3(0.07, 0.012, 0.24),
+        putter: new THREE.Vector3(0.005, 0.0, 0.35),
+      };
+      const solve = (clipNorm: number) => {
+        action.time = clipNorm * clipDur;
+        this.mixer!.update(0);
+        this.characterRoot!.updateMatrixWorld(true);
+        const smp = this.sampleClubContact(clubScene, pts, setupFace);
+        const pivot = clubScene.getWorldPosition(new THREE.Vector3());
+        const v0 = smp.sole.clone().sub(pivot);
+        const v1 = soleTarget[id].clone().sub(pivot);
+        const q = new THREE.Quaternion().setFromUnitVectors(v0.clone().normalize(), v1.clone().normalize());
+        return { q, s: v1.length() / Math.max(1e-4, v0.length()), pivot, sole: smp.sole.clone() };
+      };
+      const cSetup = solve(setupNorm);
+      const cImpact = solve(bestNorm);
+      this.clubCorrections[id] = {
+        setupQ: cSetup.q,
+        setupS: cSetup.s,
+        impactQ: cImpact.q,
+        impactS: cImpact.s,
+        setupClip: setupNorm,
+        topClip: topNorm,
+        impactClip: bestNorm,
+        finishClip: finNorm,
+      };
+      if (!this.clubSceneBase.has(clubScene)) {
+        this.clubSceneBase.set(clubScene, { q: clubScene.quaternion.clone(), s: clubScene.scale.clone() });
       }
 
       if (win) {
@@ -1002,27 +1090,123 @@ export class SwingStage {
         win.checkpoints.impact = Math.max(0, Math.min(1, (bestNorm - win.startNorm) / span));
       }
 
-      action.time = bestNorm * clipDur;
-      this.mixer.update(0);
-      this.characterRoot.updateMatrixWorld(true);
-      headWorld.copy(headLocal).applyMatrix4(clubScene.matrixWorld);
-      clubScene.getWorldQuaternion(tmpQuat);
-      tmpFace.set(0, 0, 1).applyQuaternion(tmpQuat);
-      tmpFace.y = 0;
-      if (tmpFace.lengthSq() < 1e-4) {
-        tmpFace.set(1, 0, 0);
-      } else {
-        tmpFace.normalize();
-      }
-
+      // Ball sits just ahead of the corrected sole, along the shared +X target line.
+      const fwd = id === 'driver' ? 0.045 : id === 'iron' ? 0.035 : 0.03;
       this.impactTargets[id] = {
-        x: headWorld.x,
-        y: Math.max(0.02135, headWorld.y),
-        z: headWorld.z,
-        dirX: tmpFace.x,
-        dirZ: tmpFace.z,
+        x: soleTarget[id].x + setupFace.x * fwd,
+        y: id === 'driver' ? 0.085 : ballR,
+        z: soleTarget[id].z + setupFace.z * fwd,
+        dirX: setupFace.x,
+        dirZ: setupFace.z,
       };
+      void tmpFace;
     }
+  }
+
+  /** Rotate/scale the club about its grip socket toward the calibrated contact correction. */
+  private applyClubCorrection(clubId: ClubId, clipNorm: number): void {
+    const clubScene = this.loadedClubScenes[clubId];
+    const corr = this.clubCorrections[clubId];
+    if (!clubScene || !corr) return;
+    const base = this.clubSceneBase.get(clubScene);
+    if (!base) return;
+    clubScene.quaternion.copy(base.q);
+    clubScene.scale.copy(base.s);
+    const smooth = (u: number) => {
+      const k = Math.max(0, Math.min(1, u));
+      return k * k * (3 - 2 * k);
+    };
+    let q = new THREE.Quaternion();
+    let sc = 1;
+    if (clipNorm <= corr.setupClip) {
+      q = corr.setupQ.clone();
+      sc = corr.setupS;
+    } else if (clipNorm < corr.topClip) {
+      const u = smooth((clipNorm - corr.setupClip) / Math.max(1e-4, corr.topClip - corr.setupClip));
+      q = corr.setupQ.clone().slerp(new THREE.Quaternion(), u);
+      sc = corr.setupS + (1 - corr.setupS) * u;
+    } else if (clipNorm <= corr.impactClip) {
+      const u = smooth((clipNorm - corr.topClip) / Math.max(1e-4, corr.impactClip - corr.topClip));
+      q = new THREE.Quaternion().slerp(corr.impactQ, u);
+      sc = 1 + (corr.impactS - 1) * u;
+    } else {
+      const u = smooth((clipNorm - corr.impactClip) / Math.max(1e-4, corr.finishClip - corr.impactClip));
+      q = corr.impactQ.clone().slerp(new THREE.Quaternion(), u);
+      sc = corr.impactS + (1 - corr.impactS) * u;
+    }
+    if (q.w > 0.999999 && Math.abs(sc - 1) < 1e-5) {
+      clubScene.updateMatrixWorld(true);
+      return;
+    }
+    // Express the world-space delta in the club scene's parent space.
+    const parent = clubScene.parent;
+    clubScene.updateMatrixWorld(true);
+    const parentQ = new THREE.Quaternion();
+    if (parent) parent.getWorldQuaternion(parentQ);
+    const localDelta = parentQ.clone().invert().multiply(q).multiply(parentQ);
+    clubScene.quaternion.copy(localDelta.multiply(base.q));
+    clubScene.scale.set(base.s.x * sc, base.s.y * sc, base.s.z * sc);
+    clubScene.updateMatrixWorld(true);
+  }
+
+  private collectClubLocalPoints(clubScene: THREE.Object3D): THREE.Vector3[] {
+    clubScene.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(clubScene.matrixWorld).invert();
+    const pts: THREE.Vector3[] = [];
+    const m = new THREE.Matrix4();
+    clubScene.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.geometry) return;
+      const pos = mesh.geometry.getAttribute('position');
+      if (!pos) return;
+      m.multiplyMatrices(inv, mesh.matrixWorld);
+      for (let i = 0; i < pos.count; i++) {
+        pts.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m));
+      }
+    });
+    return pts;
+  }
+
+  /** Lowest club vertex (sole) and the forward-most head vertex along the target direction. */
+  private sampleClubContact(
+    clubScene: THREE.Object3D,
+    pts: THREE.Vector3[],
+    dir: THREE.Vector3,
+  ): { soleY: number; face: THREE.Vector3; sole: THREE.Vector3 } {
+    const w: THREE.Vector3[] = [];
+    let soleY = Infinity;
+    const c = new THREE.Vector3();
+    for (const lp of pts) {
+      c.copy(lp).applyMatrix4(clubScene.matrixWorld);
+      w.push(c.clone());
+      if (c.y < soleY) soleY = c.y;
+    }
+    // Head vertices = those within 12 cm of the sole (excludes shaft & grip).
+    let best = -Infinity;
+    const face = new THREE.Vector3();
+    let sx = 0;
+    let sz = 0;
+    let n = 0;
+    for (const p of w) {
+      if (p.y > soleY + 0.12) continue;
+      const proj = p.x * dir.x + p.z * dir.z;
+      if (proj > best) {
+        best = proj;
+        face.copy(p);
+      }
+      if (p.y < soleY + 0.012) {
+        sx += p.x;
+        sz += p.z;
+        n++;
+      }
+    }
+    const sole = new THREE.Vector3(n ? sx / n : face.x, soleY, n ? sz / n : face.z);
+    // Use sole centre for lateral (z) alignment, face-front for target-axis position.
+    const lateral = new THREE.Vector3(-dir.z, 0, dir.x);
+    const lat = sole.x * lateral.x + sole.z * lateral.z;
+    const along = face.x * dir.x + face.z * dir.z;
+    face.set(dir.x * along + lateral.x * lat, face.y, dir.z * along + lateral.z * lat);
+    return { soleY, face, sole };
   }
 
   private activateBakedClub(clubId: ClubId): void {
@@ -1059,7 +1243,7 @@ export class SwingStage {
       this.markerGroup.position.copy(this.markerPos);
       this.markerGroup.rotation.y = Math.atan2(-target.dirZ, target.dirX);
       if (clubId === 'driver') {
-        const teeH = Math.max(0.032, Math.min(0.095, target.y - 0.02135));
+        const teeH = Math.max(0.032, Math.min(0.16, target.y - 0.02135));
         this.teeMesh.scale.y = teeH;
         this.teeMesh.position.y = teeH * 0.5;
       }
@@ -1158,6 +1342,7 @@ export class SwingStage {
         const clipNorm = win ? win.startNorm + t * (win.endNorm - win.startNorm) : t;
         action.time = Math.max(0, Math.min(dur - 1e-4, clipNorm * dur));
         this.mixer.update(0);
+        this.applyClubCorrection(this.club, clipNorm);
       }
     } else {
       const theta = this.sampleSwingAngle(t);
@@ -1180,7 +1365,7 @@ export class SwingStage {
     const ballBaseY =
       this.club === 'driver'
         ? impactTarget
-          ? Math.max(0.053, Math.min(0.116, impactTarget.y))
+          ? Math.max(0.053, Math.min(0.18, impactTarget.y))
           : spec.teeHeight + 0.02135
         : 0.02135;
 
